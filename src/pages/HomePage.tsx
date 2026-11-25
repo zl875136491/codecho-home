@@ -33,7 +33,7 @@ import { NumberTicker } from "../components/affectui/motion/number-ticker";
 import { IntegrationFlow, type IntegrationItem } from "../components/affectui/illustrations/integration-flow";
 import { ModelWheel } from "../components/affectui/illustrations/model-wheel";
 
-const QUICKSTART_CMD = "codaway login && codaway workspace add . && codaway start --pair";
+const QUICKSTART_CMD = "codaway login && codaway shift bind --workdir . && codaway worker start --pair";
 
 type QuotaPeriodKey = "all" | "5h" | "week" | "month";
 
@@ -179,7 +179,7 @@ export function HomePage() {
   return (
     <div className="relative">
       {/* HERO SECTION (Do not set data-theme here so PocketSimulator stays 100% isolated) */}
-      <section className="relative overflow-hidden border-b border-[var(--border)] pt-6 pb-14 sm:pt-14 sm:pb-24">
+      <section className="relative overflow-hidden border-b border-[var(--border)] pt-5 pb-10 sm:pt-8 sm:pb-14">
         <GridBackground
           size={44}
           speed={6}
@@ -191,20 +191,20 @@ export function HomePage() {
             <div className="min-w-0 space-y-5 sm:space-y-7">
               <div className="inline-flex max-w-full items-center gap-2 rounded-2xl border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-[11px] font-medium leading-snug text-sky-300 site-light:border-sky-600/25 site-light:text-sky-700 sm:rounded-full sm:px-3.5 sm:text-xs">
                 <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400 site-light:bg-sky-600" />
-                <span>CPS-v1.3 · Shift 项目管家 · /shift 跨驱动热接力 · 多 Agent /quota 额度监控</span>
+                <span>CPS-v1.3 · 从对话插件转型为以项目（Shift）为核心的工程控制面 · Codecho iOS</span>
               </div>
 
               <div className="space-y-3.5 sm:space-y-4">
                 <h1 className="text-[1.85rem] font-bold leading-[1.2] tracking-tight text-[var(--text-main)] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.12]">
-                  <TextReveal text="把本机 AI Coding 工作站，装进你的口袋。" by="char" stagger={16} duration={540} as="span" />
+                  <TextReveal text="以项目为中枢，把 AI 工程工作站装进口袋。" by="char" stagger={16} duration={540} as="span" />
                 </h1>
                 <p className="max-w-xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-lg">
-                  零公网开放端口，电脑端通过{" "}
+                  Codaway 已从单纯的对话式 Agent 插件彻底演进为<strong className="font-semibold text-[var(--text-main)]">以项目（Shift）为核心</strong>的工程级别控制平面。电脑端{" "}
                   <code className="rounded bg-[var(--surface-strong)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-main)] sm:text-sm">
-                    codaway start
+                    codaway shift
                   </code>{" "}
-                  反向建链并自动沉淀 Shift 项目管家上下文；手机端 <strong className="font-semibold text-[var(--text-main)]">Pocket</strong>{" "}
-                  配备原生四合一底栏、跨 Agent <code className="font-mono text-[var(--text-main)]">/shift</code> 热切换、<code className="font-mono text-[var(--text-main)]">/quota</code> 实时额度卡片与按工作站独立隔离的 Face ID 审批策略。
+                  与 Daemon UDS 13 工具 MCP 共享多仓库规约与决策；iOS 端{" "}
+                  <strong className="font-semibold text-[var(--text-main)]">Codecho</strong>（原 Pocket）配备默认「原生 iOS」零特效皮肤、7 栏项目滑轮及运行中引导 / 排队双控。
                 </p>
               </div>
 
@@ -291,14 +291,14 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <div className="mb-8 max-w-2xl space-y-2.5 sm:mb-12 sm:space-y-3">
           <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-sky-400 site-light:text-sky-600">
-            <Smartphone size={14} /> Pocket iOS · AffectUI Clean 重构体验
+            <Smartphone size={14} /> Codecho (Pocket iOS) · 原生 iOS 默认设计语言
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-[var(--text-main)] sm:text-4xl">
-            为拇指操作与高密度信息而重塑的移动端界面
+            去繁就简的原生质感，服务项目级高频工程控场
           </h2>
           <p className="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
-            上方/右侧模拟器按 Pocket iOS 最新实机界面还原：悬浮毛玻璃输入框（“接下来...”）、居中回底按钮、
-            <code className="rounded bg-[var(--surface-strong)] px-1 font-mono text-[var(--text-main)]">@</code> 全高文件芯片选择器、三列指令网格，以及 Antigravity / Cursor 统一品牌徽章交互。
+            上方/右侧模拟器1:1还原 <strong className="font-semibold text-[var(--text-main)]">Codecho</strong> 实机布局：默认“原生 iOS”无特效语义配色（含“接下来...”输入框、无印等 6 套皮肤）、底栏
+            7 维项目滑轮、运行中“引导 + 排队”双按钮，以及 <code className="rounded bg-[var(--surface-strong)] px-1 font-mono text-[var(--text-main)]">@</code> 文件胶囊与独立 🔍 搜索蒙版。
           </p>
         </div>
 
@@ -306,23 +306,23 @@ export function HomePage() {
           {[
             {
               icon: <Sparkles size={18} className="text-sky-400 site-light:text-sky-600" />,
-              title: "悬浮“接下来...”胶囊 + 原生四合一底栏",
-              desc: "会话内采用紧凑悬浮输入条与居中回底按钮；工作站控制台采用 iOS 原生 TabView（会话 / 项目 / 设置 / 搜索）合一底栏，点搜索即刻唤起当前页蒙版与输入框。",
+              title: "原生 iOS 默认 + 无印等 6 大皮肤",
+              desc: "默认皮肤禁用纹理、投影与冗余装饰，仅保留纯正 Apple 系统语义与分组样式；可在设置或模拟器上方秒切无印 (MUJI)、初号机 (EVA-01) 与深浅模式。",
             },
             {
               icon: <Layers size={18} className="text-emerald-400 site-light:text-emerald-600" />,
-              title: "Shift 项目管家 + @ 全高文件芯片",
-              desc: "会话统一从项目详情发起，单页纵览仓库、子项目防冲突 Git 状态、规约凭据与末尾归因日志；会话内输入 @ 即嵌可移除文件引用胶囊。",
+              title: "项目详情 7 栏滑轮与 UISwitch 规约",
+              desc: "仓库（含 .git/info/exclude 子仓隔离）、开关式工程规约、ADR 决策、SSH 服务器、AES-GCM 凭据、流水线与归因日志通过底栏 Liquid Glass 滑轮丝滑切换。",
             },
             {
               icon: <Cpu size={18} className="text-violet-400 site-light:text-violet-600" />,
-              title: "三列指令宫格 · /shift 与 /quota",
-              desc: "点 ≡ 展开指令矩阵，点击 /shift 带图标热切换驱动并继承上下文，点击 /quota 即刻返回 AffectUI SwiftUI 化多引擎实时模型额度卡片。",
+              title: "运行中「引导 + 排队」双控 & 折叠托盘",
+              desc: "Agent 空闲时展示标准发送键（“接下来…”）；运行态自动裂变为 ⚡ 引导（当前轮次注入）与 📥 排队双按钮，上方可折叠托盘支持一键转为引导。",
             },
             {
               icon: <ShieldCheck size={18} className="text-amber-400 site-light:text-amber-600" />,
-              title: "按工作站隔离的 iOS 原生分层设置",
-              desc: "采用标准 iOS 分格卡片式二级设置（无主题干扰）：模型额度、自动下载阈值及 Face ID 审批策略均按既定工作站独立隔离生效。",
+              title: "三栏合一底栏 + 独立 🔍 蒙版与额度监视",
+              desc: "控制台精简为会话 / 项目 / 设置加独立搜索键，支持跨工程/设置瞬时检索、AffectUI UsageMeter 实时 /quota 与按工作站隔离的 Face ID 审批。",
             },
           ].map((card) => (
             <div key={card.title} className="codaway-card rounded-2xl p-4 transition sm:p-5">
@@ -648,7 +648,7 @@ export function HomePage() {
                 </div>
                 <h3 className="text-base font-bold text-[var(--text-main)] sm:text-lg">跨厂商模型与本地驱动自由切换</h3>
                 <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  支持拖拽拨盘体验多模型轮转。Pocket 会根据工作站实时上报的 <code className="font-mono text-[var(--text-main)]">CAPABILITY_MANIFEST</code> 动态生成内联配置列表。
+                  支持拖拽拨盘体验多模型轮转。Codecho (Pocket) 会根据工作站实时上报的 <code className="font-mono text-[var(--text-main)]">CAPABILITY_MANIFEST</code> 动态生成内联配置列表。
                 </p>
               </div>
 
@@ -749,8 +749,8 @@ export function HomePage() {
               准备好随时随地掌握你的 AI 工作站了吗？
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-[var(--text-muted)] sm:text-base">
-              一分钟注册 Codaway 账号并运行 <code className="font-mono font-semibold text-[var(--text-main)]">codaway doctor</code> 与{" "}
-              <code className="font-mono font-semibold text-[var(--text-main)]">codaway start --pair</code>，即刻在 iPhone Pocket 中体验全套端到端加密远程编程工作流。
+              一分钟注册 Codaway 账号并运行 <code className="font-mono font-semibold text-[var(--text-main)]">codaway shift bind</code> 与{" "}
+              <code className="font-mono font-semibold text-[var(--text-main)]">codaway worker start --pair</code>，即刻在 iPhone <strong className="font-semibold text-[var(--text-main)]">Codecho</strong> 中体验以项目为核心的端到端加密远程工程控场。
             </p>
             <div className="mt-6 flex flex-col items-stretch justify-center gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <a

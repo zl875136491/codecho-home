@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export type PocketThemeId = "space" | "terminal" | "cyberpunk";
+export type PocketThemeId = "native_ios" | "muji" | "space" | "terminal" | "cyberpunk" | "eva01";
 export type PocketColorScheme = "dark" | "light";
 
 export interface PocketThemeSpec {
@@ -9,6 +9,7 @@ export interface PocketThemeSpec {
   shortName: string;
   tagline: string;
   isMono?: boolean;
+  isFlat?: boolean;
   dark: PocketThemePalette;
   light: PocketThemePalette;
 }
@@ -56,6 +57,183 @@ export interface PocketThemePalette {
 }
 
 export const POCKET_THEMES: Record<PocketThemeId, PocketThemeSpec> = {
+  native_ios: {
+    id: "native_ios",
+    name: "原生 iOS",
+    shortName: "原生 iOS",
+    tagline: "零特效与纹理，纯粹 Apple 系统语义色板",
+    isFlat: true,
+    dark: {
+      wallpaperBg: "#000000",
+      wallpaperGlowA: "transparent",
+      wallpaperGlowB: "transparent",
+      gridColor: "transparent",
+      navBg: "rgba(28, 28, 30, 0.94)",
+      card: "#1c1c1e",
+      popover: "#2c2c2e",
+      tray: "#000000",
+      soft: "#2c2c2e",
+      well: "#2c2c2e",
+      lane: "#242426",
+      hover: "#3a3a3c",
+      line: "rgba(84, 84, 88, 0.45)",
+      strong: "#ffffff",
+      ink: "#ffffff",
+      text: "rgba(235, 235, 245, 0.85)",
+      bodyMuted: "rgba(235, 235, 245, 0.60)",
+      muted: "#8e8e93",
+      accent: "#0a84ff",
+      secondaryAccent: "#8e8e93",
+      liveBlue: "#0a84ff",
+      accentBg: "rgba(10, 132, 255, 0.16)",
+      green: "#30d158",
+      greenBg: "rgba(48, 209, 88, 0.16)",
+      amber: "#ff9f0a",
+      amberBg: "rgba(255, 159, 10, 0.16)",
+      red: "#ff453a",
+      redBg: "rgba(255, 69, 58, 0.16)",
+      userBubbleBg: "#0a84ff",
+      userBubbleInk: "#ffffff",
+      assistantBubbleBg: "#1c1c1e",
+      assistantBubbleBorder: "rgba(84, 84, 88, 0.42)",
+      sendBg: "#0a84ff",
+      sendInk: "#ffffff",
+      sendShadow: "transparent",
+      trayRadius: 20,
+      cardRadius: 12,
+      innerRadius: 10,
+      controlRadius: 10,
+    },
+    light: {
+      wallpaperBg: "#f2f2f7",
+      wallpaperGlowA: "transparent",
+      wallpaperGlowB: "transparent",
+      gridColor: "transparent",
+      navBg: "rgba(255, 255, 255, 0.96)",
+      card: "#ffffff",
+      popover: "#ffffff",
+      tray: "#f2f2f7",
+      soft: "#f9f9fb",
+      well: "#f2f2f7",
+      lane: "#f2f2f7",
+      hover: "#e5e5ea",
+      line: "rgba(60, 60, 67, 0.16)",
+      strong: "#000000",
+      ink: "#1c1c1e",
+      text: "#3a3a3c",
+      bodyMuted: "#636366",
+      muted: "#8e8e93",
+      accent: "#007aff",
+      secondaryAccent: "#8e8e93",
+      liveBlue: "#007aff",
+      accentBg: "rgba(0, 122, 255, 0.10)",
+      green: "#248a3d",
+      greenBg: "rgba(52, 199, 89, 0.12)",
+      amber: "#c96e00",
+      amberBg: "rgba(255, 149, 0, 0.13)",
+      red: "#d70015",
+      redBg: "rgba(255, 59, 48, 0.11)",
+      userBubbleBg: "#007aff",
+      userBubbleInk: "#ffffff",
+      assistantBubbleBg: "#ffffff",
+      assistantBubbleBorder: "rgba(60, 60, 67, 0.16)",
+      sendBg: "#007aff",
+      sendInk: "#ffffff",
+      sendShadow: "transparent",
+      trayRadius: 20,
+      cardRadius: 12,
+      innerRadius: 10,
+      controlRadius: 10,
+    },
+  },
+  muji: {
+    id: "muji",
+    name: "无印 (MUJI)",
+    shortName: "无印",
+    tagline: "和纸白 / 炭墨黑与低饱和朱印质感",
+    dark: {
+      wallpaperBg: "#161514",
+      wallpaperGlowA: "rgba(115, 107, 97, 0.06)",
+      wallpaperGlowB: "rgba(194, 77, 74, 0.05)",
+      gridColor: "rgba(224, 217, 204, 0.04)",
+      navBg: "rgba(23, 22, 21, 0.94)",
+      card: "rgba(30, 29, 28, 0.97)",
+      popover: "#262524",
+      tray: "#161514",
+      soft: "#252422",
+      well: "#2d2b2a",
+      lane: "#272625",
+      hover: "#373533",
+      line: "rgba(235, 227, 214, 0.13)",
+      strong: "#f2efe8",
+      ink: "#e8e3db",
+      text: "#c7c2b8",
+      bodyMuted: "#9e998f",
+      muted: "#858078",
+      accent: "#c24d4a",
+      secondaryAccent: "#a8a091",
+      liveBlue: "#6bc78f",
+      accentBg: "rgba(194, 77, 74, 0.15)",
+      green: "#6bc78f",
+      greenBg: "rgba(107, 199, 143, 0.14)",
+      amber: "#d99d55",
+      amberBg: "rgba(217, 157, 85, 0.14)",
+      red: "#e06c65",
+      redBg: "rgba(224, 108, 101, 0.14)",
+      userBubbleBg: "#33302e",
+      userBubbleInk: "#f0ede6",
+      assistantBubbleBg: "rgba(29, 29, 27, 0.94)",
+      assistantBubbleBorder: "rgba(235, 227, 214, 0.12)",
+      sendBg: "#ebe6db",
+      sendInk: "#171714",
+      sendShadow: "rgba(0, 0, 0, 0.26)",
+      trayRadius: 16,
+      cardRadius: 12,
+      innerRadius: 9,
+      controlRadius: 9,
+    },
+    light: {
+      wallpaperBg: "#f6f4ef",
+      wallpaperGlowA: "rgba(173, 158, 138, 0.07)",
+      wallpaperGlowB: "rgba(140, 36, 43, 0.04)",
+      gridColor: "rgba(115, 107, 94, 0.06)",
+      navBg: "rgba(247, 245, 240, 0.95)",
+      card: "rgba(252, 252, 247, 0.98)",
+      popover: "#fcfcfa",
+      tray: "#f0ede6",
+      soft: "#f5f2eb",
+      well: "#ede8e0",
+      lane: "#f2ede6",
+      hover: "#e6e0d6",
+      line: "rgba(51, 46, 38, 0.11)",
+      strong: "#1c1a17",
+      ink: "#24211f",
+      text: "#45403b",
+      bodyMuted: "#6e665e",
+      muted: "#8a827a",
+      accent: "#8c242b",
+      secondaryAccent: "#6b7063",
+      liveBlue: "#388c5c",
+      accentBg: "rgba(140, 36, 43, 0.09)",
+      green: "#2e8552",
+      greenBg: "rgba(46, 133, 82, 0.11)",
+      amber: "#ad6b1f",
+      amberBg: "rgba(194, 128, 46, 0.12)",
+      red: "#a32e2e",
+      redBg: "rgba(163, 46, 46, 0.10)",
+      userBubbleBg: "#ebe6db",
+      userBubbleInk: "#211f1c",
+      assistantBubbleBg: "rgba(252, 252, 247, 0.96)",
+      assistantBubbleBorder: "rgba(51, 46, 38, 0.10)",
+      sendBg: "#292624",
+      sendInk: "#ffffff",
+      sendShadow: "rgba(0, 0, 0, 0.14)",
+      trayRadius: 16,
+      cardRadius: 12,
+      innerRadius: 9,
+      controlRadius: 9,
+    },
+  },
   space: {
     id: "space",
     name: "太空 Space",
@@ -321,9 +499,105 @@ export const POCKET_THEMES: Record<PocketThemeId, PocketThemeSpec> = {
       controlRadius: 10,
     },
   },
+  eva01: {
+    id: "eva01",
+    name: "初号机 (EVA-01)",
+    shortName: "EVA-01",
+    tagline: "装甲紫、夜间生物绿与 NERV 警戒橙",
+    dark: {
+      wallpaperBg: "#090514",
+      wallpaperGlowA: "rgba(122, 56, 224, 0.20)",
+      wallpaperGlowB: "rgba(66, 250, 61, 0.12)",
+      gridColor: "rgba(66, 250, 61, 0.12)",
+      navBg: "rgba(13, 10, 26, 0.92)",
+      card: "rgba(18, 13, 36, 0.95)",
+      popover: "#1a1230",
+      tray: "#0a0817",
+      soft: "rgba(31, 20, 56, 0.90)",
+      well: "#261a45",
+      lane: "#1f1438",
+      hover: "#332157",
+      line: "rgba(66, 250, 61, 0.34)",
+      strong: "#f2fce6",
+      ink: "#e8f5eb",
+      text: "#ccdbe0",
+      bodyMuted: "#a8a6d1",
+      muted: "#8c8ab8",
+      accent: "#9457fa",
+      secondaryAccent: "#42fa3d",
+      liveBlue: "#42fa3d",
+      accentBg: "rgba(148, 87, 250, 0.18)",
+      green: "#42fa3d",
+      greenBg: "rgba(66, 250, 61, 0.15)",
+      amber: "#ff850d",
+      amberBg: "rgba(255, 133, 13, 0.16)",
+      red: "#ff5c6c",
+      redBg: "rgba(255, 92, 108, 0.16)",
+      userBubbleBg: "#3d216b",
+      userBubbleInk: "#edfaeb",
+      assistantBubbleBg: "rgba(18, 13, 33, 0.94)",
+      assistantBubbleBorder: "rgba(66, 250, 61, 0.40)",
+      sendBg: "#42fa3d",
+      sendInk: "#0f081f",
+      sendShadow: "rgba(66, 250, 61, 0.45)",
+      trayRadius: 18,
+      cardRadius: 14,
+      innerRadius: 10,
+      controlRadius: 9,
+    },
+    light: {
+      wallpaperBg: "#f2f0fa",
+      wallpaperGlowA: "rgba(107, 46, 199, 0.09)",
+      wallpaperGlowB: "rgba(26, 184, 51, 0.08)",
+      gridColor: "rgba(107, 46, 199, 0.09)",
+      navBg: "rgba(242, 237, 250, 0.94)",
+      card: "rgba(255, 255, 255, 0.96)",
+      popover: "#ffffff",
+      tray: "#eae6f5",
+      soft: "#f2edfa",
+      well: "#ebe3f7",
+      lane: "#f0e8fa",
+      hover: "#e0d6f2",
+      line: "rgba(107, 46, 199, 0.28)",
+      strong: "#240f42",
+      ink: "#2e1752",
+      text: "#453366",
+      bodyMuted: "#685985",
+      muted: "#7d7099",
+      accent: "#6b2ec7",
+      secondaryAccent: "#14a829",
+      liveBlue: "#1ab833",
+      accentBg: "rgba(107, 46, 199, 0.11)",
+      green: "#14a329",
+      greenBg: "rgba(20, 163, 41, 0.12)",
+      amber: "#eb6600",
+      amberBg: "rgba(245, 112, 5, 0.12)",
+      red: "#cf2345",
+      redBg: "rgba(207, 35, 69, 0.10)",
+      userBubbleBg: "#e8defa",
+      userBubbleInk: "#290f57",
+      assistantBubbleBg: "rgba(255, 255, 255, 0.95)",
+      assistantBubbleBorder: "rgba(107, 46, 199, 0.30)",
+      sendBg: "#1ab32e",
+      sendInk: "#ffffff",
+      sendShadow: "rgba(26, 179, 46, 0.36)",
+      trayRadius: 18,
+      cardRadius: 14,
+      innerRadius: 10,
+      controlRadius: 9,
+    },
+  },
 };
 
 const LIVE_RGB_MAP: Record<PocketThemeId, Record<PocketColorScheme, string>> = {
+  native_ios: {
+    dark: "10, 132, 255",
+    light: "0, 122, 255",
+  },
+  muji: {
+    dark: "107, 199, 143",
+    light: "140, 36, 43",
+  },
   space: {
     dark: "41, 181, 245",
     light: "13, 133, 224",
@@ -336,19 +610,30 @@ const LIVE_RGB_MAP: Record<PocketThemeId, Record<PocketColorScheme, string>> = {
     dark: "255, 20, 148",
     light: "219, 0, 122",
   },
+  eva01: {
+    dark: "66, 250, 61",
+    light: "107, 46, 199",
+  },
 };
 
 /** Maps a Pocket theme & scheme to AffectUI scoped CSS custom properties for genuine component adaptation. */
 export function buildAffectCssVars(themeId: PocketThemeId, scheme: PocketColorScheme): CSSProperties {
-  const p = POCKET_THEMES[themeId][scheme];
+  const spec = POCKET_THEMES[themeId];
+  const p = spec[scheme];
   const isDark = scheme === "dark";
   const liveRgb = LIVE_RGB_MAP[themeId][scheme];
-  const shadow = isDark
-    ? `0 0 0 1px ${p.line}, 0 8px 18px -8px rgba(0, 0, 0, 0.52)`
-    : `0 0 0 1px ${p.line}, 0 4px 12px -6px rgba(0, 0, 0, 0.08)`;
-  const floatShadow = isDark
-    ? `0 0 0 1px ${p.line}, 0 12px 28px -10px rgba(0, 0, 0, 0.72)`
-    : `0 0 0 1px ${p.line}, 0 10px 24px -10px rgba(15, 23, 42, 0.16)`;
+  const shadow = spec.isFlat
+    ? `0 0 0 1px ${p.line}`
+    : isDark
+      ? `0 0 0 1px ${p.line}, 0 8px 18px -8px rgba(0, 0, 0, 0.52)`
+      : `0 0 0 1px ${p.line}, 0 4px 12px -6px rgba(0, 0, 0, 0.08)`;
+  const floatShadow = spec.isFlat
+    ? isDark
+      ? `0 0 0 1px rgba(255, 255, 255, 0.14)`
+      : `0 0 0 1px rgba(60, 60, 67, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06)`
+    : isDark
+      ? `0 0 0 1px ${p.line}, 0 12px 28px -10px rgba(0, 0, 0, 0.72)`
+      : `0 0 0 1px ${p.line}, 0 10px 24px -10px rgba(15, 23, 42, 0.16)`;
   const lightOnPrimary = p.sendInk === "#ffffff";
   const primaryKbd = lightOnPrimary ? "rgba(255, 255, 255, 0.18)" : "rgba(0, 0, 0, 0.12)";
   const primaryKbdInk = lightOnPrimary ? "rgba(255, 255, 255, 0.84)" : "rgba(0, 0, 0, 0.72)";
@@ -488,7 +773,11 @@ export function buildAffectCssVars(themeId: PocketThemeId, scheme: PocketColorSc
   for (const [key, value] of Object.entries(uiVars)) {
     result[key.replace(/^--ui-/, "--pk-")] = value;
   }
-  result["--pk-agmc-go-ink"] = isDark ? "#0b0e14" : "#ffffff";
+  result["--pk-agmc-go-ink"] = isDark
+    ? themeId === "native_ios" || themeId === "muji" || themeId === "eva01"
+      ? "#ffffff"
+      : "#0b0e14"
+    : "#ffffff";
   result["--pk-agmc-go-kbd"] = isDark ? "rgba(0, 0, 0, 0.14)" : "rgba(255, 255, 255, 0.18)";
   result["--pk-agmc-go-kbd-ink"] = isDark ? "rgba(0, 0, 0, 0.65)" : "rgba(255, 255, 255, 0.85)";
   result["--pk-agmc-running-shimmer"] = isDark

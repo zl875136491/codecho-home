@@ -21,7 +21,7 @@ export function Footer() {
             </span>
           </div>
           <p className="text-xs text-[var(--text-sub)]">
-            Worker · Pipe Blind Relay · Pocket iOS (AffectUI Native)
+            Worker · Pipe Blind Relay · Codecho iOS (Shift Project Control Plane)
           </p>
         </div>
 

@@ -205,18 +205,29 @@
   background: var(--pk-tsc-close-bg);
 }
 
-/* Float Pocket inline notifications cleanly below Dynamic Island & above nav chrome */
+/* Float Pocket inline notifications cleanly below Dynamic Island & nav chrome */
 [data-pocket-root] .ui-tsc[data-inline] {
   z-index: 60;
-  --ui-tsc-offset: 46px;
+  --ui-tsc-offset: 92px;
   --ui-tsc-width: calc(100% - 24px);
   max-width: calc(100% - 24px);
 }
 [data-pocket-root] .ui-tsc[data-inline][data-y="top"] {
-  top: 46px;
+  top: 92px;
 }
 [data-pocket-root] .ui-agmc {
   width: 100%;
+  max-width: 100%;
+}
+[data-pocket-root] .ui-agmc__card {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-pocket-root] .ui-agmc__steps {
+  min-width: 0;
+}
+[data-pocket-root] .ui-agmc__step {
+  min-width: 0;
   max-width: 100%;
 }
 

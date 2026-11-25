@@ -32,30 +32,22 @@ export function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-base font-semibold text-[var(--text-main)]">2. 账号与套餐配额</h2>
+            <h2 className="text-base font-semibold text-[var(--text-main)]">2. 账号使用与开源组件</h2>
             <ul className="mt-1.5 list-disc space-y-1 pl-5">
-              <li>Free 免费版：支持最多绑定 1 台 Worker 工作站、1 台 Pocket 移动设备，以及跨工作站最多 2 个并发活动会话。</li>
-              <li>Pro 专业版：支持最多绑定 4 台 Worker 工作站、不限数量 Pocket 移动设备，以及跨工作站最多 10 个并发活动会话。</li>
+              <li>注册 Codaway 账号即可绑定并管理您的本地 Worker 工作站与 Pocket 移动客户端。</li>
               <li>自建开源 Worker 与 Pipe 节点仍遵循其开源许可与您自行部署的基础设施约束。</li>
             </ul>
           </div>
 
           <div>
-            <h2 className="text-base font-semibold text-[var(--text-main)]">3. 订阅、续费与退款</h2>
-            <p className="mt-1.5">
-              当您通过 Apple App Store 应用内购买订阅 Codaway Pro 时，款项将在确认购买后由您的 Apple ID 账户扣款。连续订阅周期（月付 / 年付）将在当前周期结束前 24 小时内自动续订，您可随时在 iOS 系统「设置 → Apple 账户 → 订阅」中取消。退款与撤销裁决由 Apple 依据 App Store 政策处理，服务端将在收到 Apple Server Notifications V2 通知后同步调整会员权益。
-            </p>
-          </div>
-
-          <div>
-            <h2 className="text-base font-semibold text-[var(--text-main)]">4. 合规使用与安全责任</h2>
+            <h2 className="text-base font-semibold text-[var(--text-main)]">3. 合规使用与安全责任</h2>
             <p className="mt-1.5">
               请妥善保管您的账号密码、两步验证（TOTP）恢复码及本地 Worker 私钥文件（`~/.codaway/identity.json`）。您不得利用 Codaway 中继基础设施从事未授权系统入侵、恶意流量攻击或违反适用法律法规的活动。对破坏平台稳定性的滥用账号，我们保留限流或终止服务的权利。
             </p>
           </div>
 
           <div>
-            <h2 className="text-base font-semibold text-[var(--text-main)]">5. 协议变更与联系方式</h2>
+            <h2 className="text-base font-semibold text-[var(--text-main)]">4. 协议变更与联系方式</h2>
             <p className="mt-1.5">
               如本协议因产品演进或合规要求发生更新，我们将在本页面公示最新版本。如有任何疑问，可通过产品内反馈渠道或项目主页联系维护团队。
             </p>

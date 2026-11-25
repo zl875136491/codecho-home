@@ -34,9 +34,9 @@ export function PrivacyPage() {
           <div>
             <h2 className="text-base font-semibold text-[var(--text-main)]">2. 我们收集的最小必要信息</h2>
             <ul className="mt-1.5 list-disc space-y-1 pl-5">
-              <li>账号信息：电子邮箱地址、密码哈希、TOTP 启用状态与恢复码哈希、当前套餐等级（Free / Pro）及到期时间。</li>
+              <li>账号信息：电子邮箱地址、密码哈希、TOTP 启用状态与恢复码哈希。</li>
               <li>设备元信息：您绑定的 Worker / Pocket 设备 ID、设备名称、公钥指纹与用于离线提醒的 APNs Device Token（如已开启推送）。</li>
-              <li>安全与配额遥测：登录验证码限流计数、设备并发配额状态与必要的安全审计日志（如登录、TOTP 变更、Apple 购买凭证核验结果）。</li>
+              <li>安全遥测与审计：登录验证码限流计数与必要的安全审计日志（如登录、TOTP 变更、设备配对与吊销记录）。</li>
             </ul>
           </div>
 

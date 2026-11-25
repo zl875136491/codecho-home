@@ -27,7 +27,7 @@ export function RoadmapPage() {
             <p className="text-xs leading-relaxed text-[var(--text-muted)] sm:text-base">
               严格对齐 <code className="font-mono text-[var(--text-main)]">codaway-worker</code>、{" "}
               <code className="font-mono text-[var(--text-main)]">codaway-pipe</code> 与{" "}
-              <code className="font-mono text-[var(--text-main)]">codaway-pocket</code> 当前真实开发进度。
+              <code className="font-mono text-[var(--text-main)]">Codecho</code>（<code className="font-mono text-[var(--text-main)]">codaway-pocket</code>）当前真实开发进度。
             </p>
           </div>
 

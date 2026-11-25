@@ -123,7 +123,7 @@ export function RegisterPage() {
       setOtpStatus("success");
       setCompleted(true);
       const successTitle = mode === "signup" ? "账号注册成功" : "密码已重置";
-      setStatusMessage({ tone: "success", text: `${successTitle}！请使用此邮箱和密码登录 Worker 与 Pocket 客户端。` });
+      setStatusMessage({ tone: "success", text: `${successTitle}！请使用此邮箱和密码登录 Worker 与 Codecho (Pocket) 客户端。` });
       toast.success(successTitle, { description: "现在即可运行 codaway login 进行工作站配对" });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "请求失败，请检查网络连接";
@@ -152,7 +152,7 @@ export function RegisterPage() {
                 {mode === "signup" ? "开通您的 Codaway 账号" : "找回并重置登录密码"}
               </h1>
               <p className="text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
-                单一账号打通本机 Worker 与 iPhone Pocket，端到端密钥始终在您的设备本地生成。
+                单一账号打通本机 Worker 与 iPhone Codecho，端到端密钥与 Shift 工程上下文始终留在您的本地设备。
               </p>
             </div>
 

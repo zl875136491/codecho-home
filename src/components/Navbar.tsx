@@ -43,7 +43,7 @@ export function Navbar() {
             首页
           </a>
           <a href="/#pocket-studio" onClick={(e) => handleLink(e, "/#pocket-studio")} className={navClass(false)}>
-            Pocket 设计
+            Codecho 设计
           </a>
           <a href="/#worker-core" onClick={(e) => handleLink(e, "/#worker-core")} className={navClass(false)}>
             Worker 驱动
@@ -122,7 +122,7 @@ export function Navbar() {
                 onClick={(e) => handleLink(e, "/#pocket-studio")}
                 className="rounded-xl px-3.5 py-2.5 text-sm text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text-main)]"
               >
-                Pocket 交互模拟器
+                Codecho 实机模拟器
               </a>
               <a
                 href="/#worker-core"

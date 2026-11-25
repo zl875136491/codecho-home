@@ -1,25 +1,24 @@
 # codaway-home
 
-Codaway 产品宣传、用户注册与路线图展示独立前端应用 (Homepage of Codaway Software)。
+Codaway / Codecho 官网宣传、实机交互模拟器、用户注册/重置密码与演进路线图展示独立前端应用（Homepage of Codaway & Codecho）。
 
-## 技术特性
+## 核心特性
 
-- **风格设计**：严格遵循 Vercel 极简设计规范（纯黑暗色基调、微光渐变、Bento 网格卡片、Geist 字体质感）。
-- **完全解耦**：作为独立的静态 Web 产物，不依赖任何特定服务端运行环境，由 Nginx 直接提供静态文件服务并反向代理 API。
-- **三大核心功能**：
-  1. **产品宣传**：CPS v1 端到端加密（Curve25519 + ChaCha20-Poly1305）、CLI 原生协议接入（Codex, Claude Code, OpenCode, Codewhale）、Pocket iOS 前台进度感知（灵动岛与远程推送待接入）与 Sovereign Worker 常驻守护。
-  2. **用户注册**：支持邮箱输入、获取 6 位数字验证码（带 60s 倒计时与频率拦截）、密码设置并直接调用 Pipe 的 `/v1/auth/verify` 完成账户激活。
-  3. **特性矩阵与 Roadmap**：Pocket (iOS)、Worker (Mac/Linux)、Pipe (Relay) 三端版本特性全览，以及 Phase 1 至 Phase 5 演进路线图。
+- **项目为核心（Shift）架构叙事**：完整展示 Codaway 从单一对话代理插件演进为以项目（`Shift`, `schemaVersion = 13`）为中心的工程级别控制平面，覆盖 7 大原生/ACP Agent 驱动、Daemon UDS 13 工具 MCP（`sync-gui`）与多 Agent 归因工作日志。
+- **Codecho（原 Pocket iOS）1:1 实机模拟器**：
+  - **默认「原生 iOS」零特效皮肤**：完全遵从 Apple 系统语义色板，禁用额外纹理、发光投影与花哨字体，另内置「无印 (MUJI)」、「Space」、「Terminal」、「Cyberpunk」、「EVA-01」共 6 套深/浅自适应皮肤。
+  - **项目详情 7 栏底部滑轮**：交互预览 `仓库 / 规约(.switch 开关) / 技术决策(ADR) / 服务器 / AES-GCM 加密凭据 / 流水线 / 归因日志`。
+  - **Queue + `/steer` 运行双控**：体验运行中发送键切换为 `⚡ 引导 + 📥 排队` 双按钮、上方可折叠「待发送与未执行引导」托盘、灵动岛 Live Activity 与独立 `🔍` 搜索蒙版。
+- **账户与中继联动**：支持 `/register` 邮箱 6 位验证码注册与重置密码，直接对接 Pipe `/v1/auth/*` 接口；静态产物彻底解耦，可由 Nginx 独立托管并反代 API。
 
 ## 部署规范
 
-- **服务器路径**：部署在与 `pipe` 同机器的 `/codaway/homepage/` 目录。
-- **Nginx 反向代理配置**：详见 `deploy/nginx/codaway-users.conf`。
-- **构建投递**：统一由 `./scripts/build home`（在工作区根目录执行） 脚本打包并通过 scp 发送至远程主机。
+- **Nginx 反向代理模板**：详见 [`deploy/nginx/codaway-users.conf`](./deploy/nginx/codaway-users.conf)。
+- **构建与检查**：
 
-- **正式入口**：https://codaway-users.13dot8billion.site （`/register` 注册与重置密码，`/roadmap` 路线图）；Pipe API 使用独立域名 codaway.13dot8billion.site。
-- `home` 子命令负责投递静态文件，首次部署仍需安装 Nginx 模板并执行 `nginx -t` / reload。
+```bash
+cd source_code/codaway-home
+./scripts/check
+```
 
-## 自动检查
-
-本地运行 `scripts/check`；GitHub Actions 的 `Checks` 工作流在 push / pull request 时运行同一入口，也支持手动触发。真实模型、R2 和生产账号测试单独显式启用，常规检查不依赖生产凭据。工作流里的外部 Actions 固定到已核对的提交。
+`./scripts/check` 会依次执行 `npx tsc --noEmit`、SSR 单元测试（`node --test tests/app.test.mjs`）、生产打包（`node scripts/build.mjs`）、路由与 `<title>` 产物验证，以及 `git diff --check`。

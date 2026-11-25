@@ -28,7 +28,7 @@ export const ROUTES: Record<AppRoute, RouteMeta> = {
   "/terms": {
     path: "/terms",
     title: "用户服务协议 — Codaway",
-    description: "Codaway 服务条款、Free / Pro 配额政策与 Apple 应用内订阅说明。",
+    description: "Codaway 服务条款、账号合规使用规范与安全责任说明。",
   },
   "/privacy": {
     path: "/privacy",

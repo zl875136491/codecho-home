@@ -1,21 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlignJustify,
+  ArrowLeft,
   ArrowUp,
+  AtSign,
+  BatteryCharging,
   ChevronDown,
-  ChevronLeft,
-  ChevronUp,
-  Image as ImageIcon,
+  Cpu,
+  FolderKanban,
+  GitBranch,
+  Inbox,
+  MessageSquare,
   Moon,
-  MoreHorizontal,
   Plus,
-  RotateCcw,
+  RefreshCw,
   ScanFace,
+  Search,
   Settings,
+  Slash,
+  Smartphone,
   Sparkles,
   Sun,
   Wifi,
-  X,
+  Zap,
 } from "lucide-react";
 import {
   buildAffectCssVars,
@@ -34,1205 +40,1302 @@ import { ThinkingLoader } from "./affectui/ui/thinking-loader-clean";
 import { Toaster, toast } from "./affectui/ui/toaster-clean";
 import {
   AtFilePickerOverlay,
+  CodechoLogoMark,
+  ConsoleSearchOverlay,
   FloatingAttachmentSheet,
   FloatingCommandSheet,
   GitInspectorView,
+  INITIAL_SHIFT_PROJECTS,
   MentionChip,
-  POCKET_QUICK_FILES,
   POCKET_SESSIONS,
+  ProjectDetailScreen,
+  ProjectsTabScreen,
+  QueuedInputsTrayView,
   SessionListScreen,
+  SettingsHierarchyScreen,
   SimulatorQuotaCard,
   TerminalCommandCard,
   WorkstationListScreen,
-  type PocketQuickFile,
+  type ProjectDetailTabId,
+  type QueuedInputSimItem,
+  type ShiftProjectSim,
 } from "./pocket/PocketSimulatorParts";
 
-type PhoneScreenTab = "chat" | "sessions" | "workstations" | "git";
+type SimulatorScreen =
+  | "chat"
+  | "sessions"
+  | "projects"
+  | "projectDetail"
+  | "settings"
+  | "workstations"
+  | "git";
 
-interface ChatSentMessage {
+interface SimMessage {
+  id: string;
+  sender: "user" | "assistant" | "system";
   text: string;
-  mentions: PocketQuickFile[];
-  attachment?: string;
+  mentions?: string[];
+  cmdCard?: string;
+  steerBadge?: boolean;
 }
 
-const POCKET_TOASTER_ID = "pocket-sim-phone";
-
-const DRIVER_PICKER_MODELS: Record<DriverKey, PickerModel[]> = {
-  CODEX: [
-    { id: "gpt-5.6-luna", name: "gpt-5.6-luna", description: "主力旗舰推理与复杂代码重构", speed: 4, quality: 5, cost: 3 },
-    { id: "gpt-5.6-terra", name: "gpt-5.6-terra", description: "长上下文代码审计与多文件编辑", speed: 4, quality: 5, cost: 3 },
-    { id: "gpt-5.6-sol", name: "gpt-5.6-sol", description: "极速日常检索与轻量修补", speed: 5, quality: 4, cost: 1 },
-  ],
-  ANTIGRAVITY: [
-    { id: "gemini-4-argon", name: "gemini-4-argon", description: "Antigravity 默认旗舰 ACP 模型", speed: 4, quality: 5, cost: 3 },
-    { id: "gemini-4-hydrogen", name: "gemini-4-hydrogen", description: "多模态视觉与大型仓库理解", speed: 4, quality: 5, cost: 3 },
-    { id: "claude-opus-5-5", name: "claude-opus-5-5", description: "深度规划与精细代码重构", speed: 3, quality: 5, cost: 4 },
-  ],
-  CURSOR: [
-    { id: "claude-opus-5-5", name: "claude-opus-5-5", description: "Cursor Agent 规范推荐主力", speed: 4, quality: 5, cost: 3 },
-    { id: "composer-fast", name: "composer-fast", description: "低延迟跨文件 @ 引用修改", speed: 5, quality: 4, cost: 2 },
-    { id: "gpt-5.6-luna", name: "gpt-5.6-luna", description: "深度测试生成与架构审查", speed: 4, quality: 5, cost: 3 },
-  ],
-  CLAUDE_CODE: [
-    { id: "claude-sonnet-4-6", name: "claude-sonnet-4-6", description: "stream-json 双向授权主力模型", speed: 4, quality: 5, cost: 3 },
-    { id: "claude-opus-4-6", name: "claude-opus-4-6", description: "复杂跨模块设计与安全审计", speed: 3, quality: 5, cost: 4 },
-  ],
-  OPENCODE: [
-    { id: "opencode-acp", name: "opencode-acp", description: "标准 ACP JSON-RPC 多厂商托管", speed: 4, quality: 4, cost: 2 },
-  ],
-  DEEPSEEK_TUI: [
-    { id: "deepseek-reasoner", name: "deepseek-reasoner", description: "Codewhale Plan / Agent / YOLO", speed: 4, quality: 5, cost: 1 },
-  ],
-  SHELL: [{ id: "zsh", name: "zsh", description: "原生交互 PTY Shell", speed: 5, quality: 5, cost: 1 }],
-};
+const POCKET_TOASTER_ID = "pocket-sim-toaster";
 
 const EFFORT_OPTIONS: { id: ModelEffort; label: string }[] = [
-  { id: "minimal", label: "minimal" },
-  { id: "low", label: "low" },
-  { id: "medium", label: "medium" },
-  { id: "high", label: "high" },
-  { id: "xhigh", label: "xhigh" },
+  { id: "minimal", label: "Min" },
+  { id: "low", label: "Low" },
+  { id: "medium", label: "Med" },
+  { id: "high", label: "High" },
+  { id: "xhigh", label: "Max" },
 ];
 
-const INITIAL_STEPS: AgentRunStep[] = [
-  {
-    id: "step-1",
-    label: `mcpToolCall · inspect MentionComposerTextView.swift`,
-    kind: "read",
-    state: "done",
-    took: 11200,
-    tool: "MCP FileRead",
-    detail: "验证 @ 快捷文件高度收缩与行内芯片 × 删除回调",
-    output: "No deadlock on @ removal · UI layout verified",
-  },
-  {
-    id: "step-2",
-    label: `/bin/zsh -lc "go test ./internal/shim ./internal/driver/antigravity"`,
-    kind: "run",
-    state: "done",
-    took: 28400,
-    tool: "Go Test",
-    detail: "验证 harness-shim 环形回放缓冲与 Antigravity agy acp 重连",
-    output: "ok internal/shim (0.41s) · ok internal/driver/antigravity (0.63s)",
-  },
-  {
-    id: "step-3",
-    label: `同步 unified brand_icons 至 Pocket 与 Web 首页`,
-    kind: "edit",
-    state: "done",
-    took: 14100,
-    tool: "Workspace Edit",
-    detail: "补齐 Antigravity 与 Cursor 品牌识别图标",
-    output: "17 / 17 checks passed",
-  },
-];
-
-const INITIAL_DECISIONS: Decision[] = [
-  {
-    id: "dec-shim",
-    task: "CODEX · codaway-worker",
-    question: "检测到后台运行中的构建进程，下一步采用哪种托管策略？",
-    options: [
-      { id: "shim", title: "使用 harness-shim 常驻守护解耦", summary: "Worker 重启或升级期间 CLI 不中断，断线保留 4 MiB 输出缓冲", recommended: true },
-      { id: "doctor", title: "先执行 codaway doctor 全量巡检", summary: "检测 6 个 Worker 原生驱动可执行路径与私钥权限" },
-    ],
-  },
+const INITIAL_QUEUE_ITEMS: QueuedInputSimItem[] = [
+  { id: "q1", text: "校验原生 iOS 深色/浅色下 7 栏滑轮与开关对比度", mode: "steer" },
+  { id: "q2", text: "运行 ./scripts/check 后同步 sync-gui 配置", mode: "queue" },
 ];
 
 export function PocketSimulator() {
-  const [themeId, setThemeId] = useState<PocketThemeId>("space");
-  const [scheme, setScheme] = useState<PocketColorScheme>("dark");
-  const [screenTab, setScreenTab] = useState<PhoneScreenTab>("chat");
+  const [themeId, setThemeId] = useState<PocketThemeId>("native_ios");
+  const [scheme, setScheme] = useState<PocketColorScheme>("light");
+  const [screen, setScreen] = useState<SimulatorScreen>("chat");
+  const [activeConsoleTab, setActiveConsoleTab] = useState<"sessions" | "projects" | "settings">("sessions");
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const [projects, setProjects] = useState<ShiftProjectSim[]>(INITIAL_SHIFT_PROJECTS);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("proj-codecho");
+  const [projectDetailTab, setProjectDetailTab] = useState<ProjectDetailTabId>("repos");
+
   const [activeSessionId, setActiveSessionId] = useState<string>(POCKET_SESSIONS[0].id);
+  const [currentDriver, setCurrentDriver] = useState<DriverKey>("CODEX");
+  const [isRunning, setIsRunning] = useState<boolean>(true);
+  const [thinkingDone, setThinkingDone] = useState<boolean>(false);
 
-  const activeSession = useMemo(
-    () => POCKET_SESSIONS.find((s) => s.id === activeSessionId) ?? POCKET_SESSIONS[0],
-    [activeSessionId],
-  );
+  const [queuedItems, setQueuedItems] = useState<QueuedInputSimItem[]>(INITIAL_QUEUE_ITEMS);
+  const [messages, setMessages] = useState<SimMessage[]>([
+    {
+      id: "m0",
+      sender: "system",
+      text: "/shift · codecho (4 启用规约 · 4 ADR 决策已接力)",
+    },
+    {
+      id: "m1",
+      sender: "user",
+      text: "默认启用「原生 iOS」零特效，运行中切为引导/排队双控",
+      mentions: ["ThemeCatalog.swift"],
+    },
+  ]);
 
-  // Live Pocket interaction state
-  const [thinkingDone, setThinkingDone] = useState(true);
-  const [approvalStatus, setApprovalStatus] = useState<ApprovalStatus>("pending");
-  const [decisions, setDecisions] = useState<Decision[]>(INITIAL_DECISIONS);
-  const [userMessages, setUserMessages] = useState<ChatSentMessage[]>([]);
+  const [runClockOrigin, setRunClockOrigin] = useState<number | undefined>(undefined);
+  const [monitorSteps, setMonitorSteps] = useState<AgentRunStep[]>([
+    {
+      id: "st-1",
+      label: "读取 ThemeCatalog & Shift v13 工程规约",
+      kind: "read",
+      state: "done",
+      took: 1200,
+      tool: "Read",
+      detail: "已装载 4 条激活规约，零特效语义色板生效",
+    },
+    {
+      id: "st-steer-1",
+      label: "引导注入：禁用原生 iOS 默认皮肤投影与纹理",
+      icon: <Zap size={12} className="text-amber-500" />,
+      state: "done",
+      took: 850,
+      tool: "Steer 注入",
+      detail: "已实时写入 sendButtonShadow = 0 与纯平面系统底色",
+    },
+    {
+      id: "st-2",
+      label: "更新运行中发送键为 ⚡引导 + 📥排队",
+      kind: "edit",
+      state: "running",
+      tool: "SwiftEdit",
+      detail: "App/Pocket/TelegramChatComposerViews.swift",
+    },
+  ]);
 
-  // Floating frosted composer state
-  const [composerExpanded, setComposerExpanded] = useState(false);
-  const [composerBodyHeight, setComposerBodyHeight] = useState(82);
-  const [promptText, setPromptText] = useState("");
-  const [mentionFiles, setMentionFiles] = useState<PocketQuickFile[]>([POCKET_QUICK_FILES[1]]);
-  const [modelPickerOpen, setModelPickerOpen] = useState(false);
-  const [slashDrawerOpen, setSlashDrawerOpen] = useState(false);
-  const [attachDrawerOpen, setAttachDrawerOpen] = useState(false);
-  const [atPickerOpen, setAtPickerOpen] = useState(false);
-  const [atPickerTall, setAtPickerTall] = useState(true);
-  const [showScrollBottomBtn, setShowScrollBottomBtn] = useState(false);
-
-  // Dual-axis model & thinking state
-  const [selectedModel, setSelectedModel] = useState<string>(activeSession.model);
-  const [pendingModelId, setPendingModelId] = useState<string | null>(null);
-  const [selectedEffort, setSelectedEffort] = useState<ModelEffort>(activeSession.effort);
-  const [pendingEffortId, setPendingEffortId] = useState<string | null>(null);
-  const [showQuotaCard, setShowQuotaCard] = useState(false);
-
-  const modelTimerRef = useRef<number | null>(null);
-  const effortTimerRef = useRef<number | null>(null);
-  const dragStartRef = useRef<{ y: number; height: number } | null>(null);
-  const chatScrollRef = useRef<HTMLDivElement>(null);
-
+  // Populate live wall-clock timestamps on client mount only so SSR & client never diverge
+  // and timers count naturally from ~18s instead of Unix epoch 0.
   useEffect(() => {
-    return () => {
-      if (modelTimerRef.current) window.clearTimeout(modelTimerRef.current);
-      if (effortTimerRef.current) window.clearTimeout(effortTimerRef.current);
-    };
+    const now = Date.now();
+    setRunClockOrigin(now - 18000);
+    setMonitorSteps((prev) =>
+      prev.map((step) =>
+        step.id === "st-2" && step.state === "running"
+          ? { ...step, since: now - 3200 }
+          : step,
+      ),
+    );
   }, []);
+
+  const [approvalStatus, setApprovalStatus] = useState<ApprovalStatus>("pending");
+  const [decisions, setDecisions] = useState<Decision[]>([
+    {
+      id: "d-shift",
+      question: "皮肤变更验证通过后，下一步如何延续上下文？",
+      task: "Shift · codecho",
+      kind: "decision",
+      options: [
+        { id: "o1", title: "sync-gui 同步 Daemon 13 工具 MCP", summary: "一次写入 Antigravity / Cursor / Codex", recommended: true },
+        { id: "o2", title: "/shift 移交 Antigravity 执行实机走查", summary: "携带全部 UI 规范接力" },
+      ],
+    },
+  ]);
+
+  const [showQuotaCard, setShowQuotaCard] = useState(false);
+  const [showCmdSheet, setShowCmdSheet] = useState(false);
+  const [showAttachSheet, setShowAttachSheet] = useState(false);
+  const [showAtPicker, setShowAtPicker] = useState(false);
+  const [showModelPicker, setShowModelPicker] = useState(false);
+  const [atQuery, setAtQuery] = useState("");
+  const [draftText, setDraftText] = useState("");
+  const [draftMentions, setDraftMentions] = useState<string[]>([]);
+  const [selectedModel, setSelectedModel] = useState<string>("gpt-5.3-codex");
+  const [selectedEffort, setSelectedEffort] = useState<ModelEffort>("xhigh");
+  const chatScrollRef = useRef<HTMLDivElement>(null);
 
   const { siteTheme } = useSiteTheme();
   const spec = POCKET_THEMES[themeId];
   const palette = spec[scheme];
   const affectCssVars = useMemo(() => buildAffectCssVars(themeId, scheme), [themeId, scheme]);
-  const fontFamily = spec.isMono ? '"JetBrains Mono", "SF Mono", ui-monospace, monospace' : "inherit";
 
-  const pickerModels = DRIVER_PICKER_MODELS[activeSession.driver] ?? DRIVER_PICKER_MODELS.CODEX;
-  const currentModelName = pickerModels.find((m) => m.id === selectedModel)?.name ?? selectedModel;
+  const activeSession = POCKET_SESSIONS.find((s) => s.id === activeSessionId) ?? POCKET_SESSIONS[0];
+  const activeDriverSpec = DRIVERS.find((d) => d.id === currentDriver) ?? DRIVERS[0];
+  const selectedProject = projects.find((p) => p.id === selectedProjectId) ?? projects[0];
 
-  const firePocketToast = (type: "success" | "info", msg: string, desc?: string) => {
-    const fn = type === "success" ? toast.success : toast.info;
-    fn(msg, { description: desc, toaster: POCKET_TOASTER_ID, duration: 2400 });
+  const pickerModels: PickerModel[] = useMemo(
+    () => [
+      {
+        id: "gpt-5.3-codex",
+        name: "gpt-5.3-codex",
+        description: "深度代码重构与 App-Server 引导",
+        speed: 4,
+        quality: 5,
+        cost: 3,
+      },
+      {
+        id: "gemini-3-pro",
+        name: "gemini-3-pro",
+        description: "长上下文跨仓库分析与视觉走查",
+        speed: 5,
+        quality: 5,
+        cost: 2,
+      },
+      {
+        id: "claude-sonnet-4-5",
+        name: "claude-sonnet-4-5",
+        description: "架构规约设计与稳健补丁生成",
+        speed: 4,
+        quality: 5,
+        cost: 3,
+      },
+    ],
+    [],
+  );
+
+  const fireToast = (kind: "success" | "info" | "error", title: string, detail?: string) => {
+    toast[kind](title, { toaster: POCKET_TOASTER_ID, description: detail });
   };
 
-  const scrollToChatBottom = (smooth = true) => {
-    const el = chatScrollRef.current;
-    if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
-    setShowScrollBottomBtn(false);
+  const scrollToBottom = () => {
+    requestAnimationFrame(() => {
+      if (chatScrollRef.current) {
+        chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+      }
+    });
   };
 
-  const handleChatScroll = () => {
-    const el = chatScrollRef.current;
-    if (!el) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowScrollBottomBtn(distanceFromBottom > 24);
+  const handleThemeSwitch = (id: PocketThemeId) => {
+    setThemeId(id);
+    fireToast("info", `切换主题：${POCKET_THEMES[id].name}`, POCKET_THEMES[id].isFlat ? "原生零特效 Apple 语义配色已激活" : POCKET_THEMES[id].tagline);
   };
 
-  useEffect(() => {
-    if (screenTab === "chat") {
-      requestAnimationFrame(() => scrollToChatBottom(false));
+  const handleToggleRule = (ruleId: string) => {
+    setProjects((prev) =>
+      prev.map((proj) =>
+        proj.id !== selectedProjectId
+          ? proj
+          : {
+              ...proj,
+              rules: proj.rules.map((r) => (r.id === ruleId ? { ...r, enabled: !r.enabled } : r)),
+            },
+      ),
+    );
+    fireToast("success", "工程规约开关已同步 Worker SQLite");
+  };
+
+  const handleHotShiftDriver = () => {
+    const cycle: DriverKey[] = ["CODEX", "ANTIGRAVITY", "CLAUDE_CODE", "CURSOR"];
+    const nextDriver = cycle[(cycle.indexOf(currentDriver) + 1) % cycle.length];
+    const nextSpec = DRIVERS.find((d) => d.id === nextDriver);
+    setCurrentDriver(nextDriver);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `m-${Date.now()}`,
+        sender: "system",
+        text: `/shift 热接力 → ${nextSpec?.shortTitle ?? nextDriver} · 已延续工程规约与上下文`,
+      },
+    ]);
+    fireToast("success", `热接力至 ${nextSpec?.shortTitle}`, "Shift 上下文与规约摘要已自动移交");
+    scrollToBottom();
+  };
+
+  const handleSendAction = (explicitMode?: "steer" | "queue") => {
+    const clean = draftText.trim();
+    if (!clean && draftMentions.length === 0) {
+      if (explicitMode === "steer") {
+        const quickSteer = "保持原生 iOS 无阴影平面原则";
+        setMonitorSteps((prev) => [
+          ...prev,
+          {
+            id: `st-${Date.now()}`,
+            label: `引导注入：${quickSteer}`,
+            icon: <Zap size={12} className="text-amber-500" />,
+            state: "done",
+            took: 420,
+            tool: "Steer 注入",
+          },
+        ]);
+        fireToast("info", "⚡ 已向运行回合注入 Steer 引导", quickSteer);
+        scrollToBottom();
+      } else if (explicitMode === "queue") {
+        setQueuedItems((prev) => [
+          ...prev,
+          { id: `q-${Date.now()}`, text: "执行 swift test 校验并推送更新", mode: "queue" },
+        ]);
+        fireToast("info", "📥 已加入持久化排队队列", "TASK_QUEUE_OP 已同步至 Worker");
+      }
+      return;
     }
-  }, [screenTab, activeSessionId]);
 
-  const closeAllTrays = () => {
-    setModelPickerOpen(false);
-    setSlashDrawerOpen(false);
-    setAttachDrawerOpen(false);
-    setAtPickerOpen(false);
-  };
-
-  const handleSwitchSession = (id: string) => {
-    const next = POCKET_SESSIONS.find((s) => s.id === id) ?? POCKET_SESSIONS[0];
-    setActiveSessionId(id);
-    setSelectedModel(next.model);
-    setSelectedEffort(next.effort);
-    setUserMessages([]);
-    setShowQuotaCard(false);
-    closeAllTrays();
-    setComposerExpanded(false);
-    setScreenTab("chat");
-    const driverName = DRIVERS.find((d) => d.id === next.driver)?.shortTitle ?? next.driver;
-    firePocketToast("info", `已进入 ${next.title}`, `${driverName} · 直接定位至最新会话底部`);
-  };
-
-  const handleSelectModel = (nextId: string) => {
-    if (pendingModelId != null || nextId === selectedModel) return;
-    setSelectedModel(nextId);
-    setPendingModelId(nextId);
-    if (modelTimerRef.current) window.clearTimeout(modelTimerRef.current);
-    modelTimerRef.current = window.setTimeout(() => {
-      setPendingModelId(null);
-      firePocketToast("success", `已切换至 ${nextId}`, "通过 SESSION_CONFIG 热更新至 Worker");
-    }, 620);
-  };
-
-  const handleSelectEffort = (nextEffort: ModelEffort) => {
-    if (pendingEffortId != null || nextEffort === selectedEffort) return;
-    setSelectedEffort(nextEffort);
-    setPendingEffortId(nextEffort);
-    if (effortTimerRef.current) window.clearTimeout(effortTimerRef.current);
-    effortTimerRef.current = window.setTimeout(() => {
-      setPendingEffortId(null);
-      firePocketToast("info", `思考程度已更新：${nextEffort}`, "双轴独立锁定，即刻生效");
-    }, 580);
-  };
-
-  const openAtPicker = () => {
-    setModelPickerOpen(false);
-    setSlashDrawerOpen(false);
-    setAttachDrawerOpen(false);
-    setComposerExpanded(true);
-    setAtPickerTall(true);
-    setAtPickerOpen(true);
-  };
-
-  const handlePromptChange = (val: string) => {
-    setPromptText(val);
-    if (val.endsWith("@")) {
-      setModelPickerOpen(false);
-      setSlashDrawerOpen(false);
-      setAttachDrawerOpen(false);
-      setAtPickerTall(true);
-      setAtPickerOpen(true);
-    } else if (atPickerOpen && !val.includes("@")) {
-      setAtPickerOpen(false);
+    if (isRunning && explicitMode === "steer") {
+      setMonitorSteps((prev) => [
+        ...prev,
+        {
+          id: `st-${Date.now()}`,
+          label: `引导注入：${clean}`,
+          icon: <Zap size={12} className="text-amber-500" />,
+          state: "done",
+          took: 380,
+          tool: "Steer 注入",
+        },
+      ]);
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, sender: "user", text: clean, mentions: [...draftMentions], steerBadge: true },
+      ]);
+      setDraftText("");
+      setDraftMentions([]);
+      fireToast("success", "⚡ 已即时注入当前运行轮次", clean);
+      scrollToBottom();
+      return;
     }
-  };
 
-  const handlePickFile = (file: PocketQuickFile) => {
-    setMentionFiles((prev) => (prev.some((f) => f.id === file.id) ? prev : [...prev, file]));
-    setPromptText((prev) => (prev.endsWith("@") ? prev.slice(0, -1) : prev));
-    setAtPickerOpen(false);
-    firePocketToast("info", `已内嵌文件引用 ${file.name}`, "点击胶囊右侧 × 可随时移除");
-  };
-
-  const handleSendMessage = () => {
-    const cleanText = promptText.replace(/@$/, "").trim();
-    if (!cleanText && mentionFiles.length === 0) return;
-    setUserMessages((prev) => [...prev, { text: cleanText, mentions: mentionFiles }]);
-    setPromptText("");
-    setMentionFiles([]);
-    closeAllTrays();
-    setComposerExpanded(false);
-    firePocketToast("success", "指令已端到端加密送达", "X25519 + ChaCha20 · 实时推入工作站会话");
-    requestAnimationFrame(() => scrollToChatBottom(true));
-  };
-
-  const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragStartRef.current = { y: e.clientY, height: composerBodyHeight };
-  };
-  const onHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStartRef.current) return;
-    const dy = dragStartRef.current.y - e.clientY;
-    setComposerBodyHeight(Math.min(168, Math.max(58, dragStartRef.current.height + dy)));
-  };
-  const onHandlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStartRef.current) return;
-    const dy = dragStartRef.current.y - e.clientY;
-    if (dragStartRef.current.height + dy < 48 && !modelPickerOpen && !atPickerOpen) {
-      setComposerExpanded(false);
-      setComposerBodyHeight(82);
+    if (isRunning && explicitMode === "queue") {
+      setQueuedItems((prev) => [...prev, { id: `q-${Date.now()}`, text: clean, mode: "queue" }]);
+      setDraftText("");
+      setDraftMentions([]);
+      fireToast("info", "📥 已追加至待发送排队托盘", clean);
+      return;
     }
-    dragStartRef.current = null;
+
+    // Idle mode: standard send
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, sender: "user", text: clean || "@ 文件引用已发送", mentions: [...draftMentions] },
+    ]);
+    setDraftText("");
+    setDraftMentions([]);
+    setTimeout(() => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          sender: "assistant",
+          text: `${activeDriverSpec.shortTitle} 已收到并完成工作区变更归因（Work Log 已记录）。`,
+          cmdCard: "codaway shift check --workdir ~/codecho",
+        },
+      ]);
+      scrollToBottom();
+    }, 320);
+    scrollToBottom();
   };
 
-  const collapseComposer = () => {
-    setComposerExpanded(false);
-    closeAllTrays();
+  const navigateConsoleTab = (tab: "sessions" | "projects" | "settings") => {
+    setActiveConsoleTab(tab);
+    setScreen(tab);
+    setSearchOpen(false);
   };
 
-  const anyOverlayOpen = modelPickerOpen || slashDrawerOpen || attachDrawerOpen || atPickerOpen;
-  const canSend = promptText.trim().length > 0 || mentionFiles.length > 0;
-  const activeDriverSpec = DRIVERS.find((d) => d.id === activeSession.driver);
+  const isConsoleScreen =
+    screen === "sessions" || screen === "projects" || screen === "settings" || screen === "workstations";
 
-  const wallpaperBackground =
-    themeId === "space" && scheme === "dark"
-      ? [
-          "radial-gradient(1.2px 1.2px at 14% 22%, rgba(255,255,255,0.42), transparent)",
-          "radial-gradient(1px 1px at 78% 15%, rgba(147,197,253,0.45), transparent)",
-          "radial-gradient(1.2px 1.2px at 42% 48%, rgba(255,255,255,0.28), transparent)",
-          "radial-gradient(1px 1px at 88% 64%, rgba(255,255,255,0.34), transparent)",
-          "radial-gradient(1.3px 1.3px at 24% 82%, rgba(56,189,248,0.38), transparent)",
-          `radial-gradient(circle at 22% 16%, ${palette.wallpaperGlowA} 0%, transparent 52%)`,
-          `radial-gradient(circle at 82% 76%, ${palette.wallpaperGlowB} 0%, transparent 56%)`,
-        ].join(", ")
-      : `radial-gradient(circle at 20% 18%, ${palette.wallpaperGlowA} 0%, transparent 52%), radial-gradient(circle at 82% 76%, ${palette.wallpaperGlowB} 0%, transparent 56%)`;
+  const quickScenes: { id: SimulatorScreen; label: string }[] = [
+    { id: "chat", label: "对话 · 引导" },
+    { id: "projectDetail", label: "详情 7栏" },
+    { id: "projects", label: "项目" },
+    { id: "sessions", label: "会话" },
+    { id: "settings", label: "设置" },
+    { id: "workstations", label: "工作站" },
+  ];
+
+  const closeAllSheets = () => {
+    setShowCmdSheet(false);
+    setShowAttachSheet(false);
+    setShowAtPicker(false);
+    setShowModelPicker(false);
+  };
 
   return (
-    <div id="pocket-studio" className="flex w-full min-w-0 scroll-mt-20 flex-col items-center">
-      {/* Theme & Scene Quick Controls above phone bezel (styled by siteTheme, completely independent of phone internals) */}
-      <div className="no-scrollbar mb-2.5 flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 backdrop-blur-md sm:mb-3 sm:flex-wrap sm:justify-center sm:gap-1.5">
-        {(Object.keys(POCKET_THEMES) as PocketThemeId[]).map((id) => {
-          const active = themeId === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setThemeId(id);
-                firePocketToast("info", `切换主题：${POCKET_THEMES[id].name}`, "ThemeManager 实时驱动全部 AffectUI 组件");
-              }}
-              className={`shrink-0 rounded-xl px-2.5 py-1 text-xs font-medium transition ${
-                active
-                  ? "bg-white text-zinc-950 shadow-sm site-light:bg-slate-900 site-light:text-white"
-                  : "text-[var(--text-muted)] hover:bg-[var(--surface-strong)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              {POCKET_THEMES[id].name}
-            </button>
-          );
-        })}
-
-        <span className="mx-0.5 h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden="true" />
-
-        <button
-          type="button"
-          data-testid="pocket-scheme-toggle"
-          onClick={() => setScheme((s) => (s === "dark" ? "light" : "dark"))}
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-main)] transition hover:bg-[var(--surface-strong)]"
-          title="切换 Pocket 模拟器深色 / 浅色外观（仅影响手机画面）"
+    <div className="flex flex-col items-center">
+      {/* External Interactive Walkthrough Controls */}
+      <div className="mb-2 w-full max-w-[404px] space-y-1.5">
+        {/* Scene Selector Bar */}
+        <div
+          className="flex flex-wrap items-center justify-center gap-0.5 rounded-2xl p-1"
+          style={{
+            backgroundColor: siteTheme === "light" ? "rgba(15, 23, 42, 0.045)" : "rgba(255, 255, 255, 0.045)",
+            border: "1px solid var(--border)",
+          }}
         >
-          {scheme === "dark" ? <Moon size={12} /> : <Sun size={12} />}
-          <span>{scheme === "dark" ? "深色" : "浅色"}</span>
-        </button>
-      </div>
+          {quickScenes.map((sc) => {
+            const active = screen === sc.id;
+            return (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => {
+                  if (sc.id === "sessions" || sc.id === "projects" || sc.id === "settings") {
+                    navigateConsoleTab(sc.id);
+                  } else {
+                    setScreen(sc.id);
+                    setSearchOpen(false);
+                  }
+                }}
+                className="rounded-xl px-2 py-0.5 text-[10.5px] font-medium transition-all"
+                style={{
+                  backgroundColor: active ? "var(--accent-soft)" : "transparent",
+                  color: active ? "var(--accent)" : "var(--text-muted)",
+                  border: active ? "1px solid rgba(41,181,245,0.28)" : "1px solid transparent",
+                }}
+              >
+                {sc.label}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Quick Scene & Driver Switcher Pills (external to screen so phone stays 100% authentic iOS) */}
-      <div className="no-scrollbar mb-3 flex max-w-full items-center gap-1.5 overflow-x-auto px-1 pb-0.5 text-[11px] sm:mb-3.5 sm:flex-wrap sm:justify-center sm:px-0 sm:pb-0">
-        {(
-          [
-            { id: "chat", label: "会话浮层" },
-            { id: "sessions", label: "会话列表" },
-            { id: "workstations", label: "我的工作站" },
-            { id: "git", label: "Git 变更" },
-          ] as const
-        ).map((scene) => (
-          <button
-            key={scene.id}
-            type="button"
-            onClick={() => setScreenTab(scene.id)}
-            className={`shrink-0 rounded-full border px-2.5 py-0.5 transition ${
-              screenTab === scene.id
-                ? "border-sky-400/50 bg-sky-500/15 font-medium text-sky-300 site-light:border-sky-600/35 site-light:text-sky-700"
-                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-          >
-            {scene.label}
-          </button>
-        ))}
-
-        <span className="mx-0.5 shrink-0 text-[var(--text-sub)]">|</span>
-
-        {POCKET_SESSIONS.slice(0, 3).map((sess) => {
-          const active = activeSessionId === sess.id && screenTab === "chat";
-          const drv = DRIVERS.find((d) => d.id === sess.driver);
-          return (
+        {/* Theme & Light/Dark Appearance Switcher — fits inside 358px mobile & 404px desktop */}
+        <div
+          className="overflow-x-auto no-scrollbar rounded-2xl px-1.5 py-1"
+          style={{
+            backgroundColor: siteTheme === "light" ? "rgba(15, 23, 42, 0.035)" : "rgba(255, 255, 255, 0.035)",
+            border: "1px solid var(--border)",
+          }}
+        >
+          <div className="mx-auto flex w-max items-center gap-0.5 sm:gap-1">
+            {(Object.keys(POCKET_THEMES) as PocketThemeId[]).map((id) => {
+              const active = themeId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleThemeSwitch(id)}
+                  className="shrink-0 rounded-full px-1.5 py-0.5 text-[9.5px] font-medium transition-all sm:px-2 sm:text-[10px]"
+                  style={{
+                    backgroundColor: active ? "var(--surface-strong)" : "transparent",
+                    color: active ? "var(--text-main)" : "var(--text-sub)",
+                    border: `1px solid ${active ? "var(--border-strong)" : "transparent"}`,
+                  }}
+                >
+                  {POCKET_THEMES[id].shortName}
+                </button>
+              );
+            })}
             <button
-              key={sess.id}
               type="button"
-              onClick={() => handleSwitchSession(sess.id)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 transition ${
-                active
-                  ? "border-emerald-400/50 bg-emerald-500/15 font-medium text-emerald-200 site-light:border-emerald-600/35 site-light:text-emerald-700"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-              title={`切换至 ${drv?.displayName} 示例会话`}
+              data-testid="pocket-scheme-toggle"
+              onClick={() => setScheme((s) => (s === "dark" ? "light" : "dark"))}
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9.5px] font-medium transition-all sm:px-2 sm:text-[10px]"
+              style={{
+                backgroundColor: "var(--surface-strong)",
+                color: "var(--text-main)",
+                border: "1px solid var(--border-strong)",
+              }}
+              title={scheme === "dark" ? "切换浅色模式" : "切换深色模式"}
             >
-              <DriverIcon driver={sess.driver} size={11} scheme={siteTheme} />
-              <span>{drv?.shortTitle}</span>
+              {scheme === "dark" ? <Moon size={10} /> : <Sun size={10} />}
+              <span>{scheme === "dark" ? "深" : "浅"}</span>
             </button>
-          );
-        })}
+          </div>
+        </div>
       </div>
 
-      {/* Interactive iPhone 16 Pro Shell */}
-      <div className="relative w-full max-w-[390px] rounded-[38px] border-[2.5px] border-[var(--phone-shell-border,rgba(82,82,91,0.75))] bg-[var(--phone-shell-bg,#0d0f14)] p-2 shadow-[var(--phone-shell-shadow,0_32px_90px_-20px_rgba(0,0,0,0.85))] sm:rounded-[48px] sm:border-[3px] sm:p-2.5">
+      {/* Realistic iPhone 16 Pro Titanium Bezel */}
+      <div
+        className="relative w-full max-w-[386px] rounded-[46px] p-[9px] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.68)]"
+        style={{
+          background:
+            siteTheme === "light"
+              ? "linear-gradient(145deg, #3c3e45 0%, #1c1d22 50%, #2d3037 100%)"
+              : "linear-gradient(145deg, #2b2e36 0%, #111318 55%, #23262e 100%)",
+          border: "1.5px solid rgba(255,255,255,0.16)",
+        }}
+      >
+        {/* Side hardware volume / power highlights */}
+        <span className="pointer-events-none absolute -left-[2.5px] top-[106px] h-[24px] w-[2.5px] rounded-l bg-white/20" />
+        <span className="pointer-events-none absolute -left-[2.5px] top-[142px] h-[42px] w-[2.5px] rounded-l bg-white/20" />
+        <span className="pointer-events-none absolute -left-[2.5px] top-[192px] h-[42px] w-[2.5px] rounded-l bg-white/20" />
+        <span className="pointer-events-none absolute -right-[2.5px] top-[156px] h-[64px] w-[2.5px] rounded-r bg-white/20" />
+
+        {/* Screen Canvas */}
         <div
           data-pocket-root=""
+          data-pocket-theme={themeId}
           data-pocket-scheme={scheme}
           data-theme={scheme}
-          className={
-            scheme === "dark"
-              ? "dark relative flex h-[590px] flex-col overflow-hidden rounded-[31px] sm:h-[680px] sm:rounded-[38px] md:h-[716px]"
-              : "relative flex h-[590px] flex-col overflow-hidden rounded-[31px] sm:h-[680px] sm:rounded-[38px] md:h-[716px]"
-          }
           style={{
             ...affectCssVars,
             colorScheme: scheme,
             backgroundColor: palette.wallpaperBg,
-            backgroundImage: wallpaperBackground,
-            color: palette.strong,
-            fontFamily,
           }}
+          className={`relative flex h-[618px] flex-col overflow-hidden rounded-[38px] ${
+            spec.isMono ? "font-mono" : ""
+          }`}
         >
-          {/* Status Bar + Dynamic Island matching IMG_9005 */}
-          <div className="relative z-20 flex shrink-0 items-center justify-between px-6 pt-3 pb-1.5 text-[11px] font-semibold">
-            <span>14:22</span>
-            <div className="flex h-[24px] w-[108px] items-center justify-between rounded-full bg-black px-2.5 shadow-inner ring-1 ring-white/10">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-              <span className="font-mono text-[9px] text-zinc-400">E2EE</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Wifi size={12} />
-              <span
-                className="rounded px-1 text-[9.5px] font-bold"
-                style={{ backgroundColor: palette.greenBg, color: palette.green }}
-              >
-                94
-              </span>
-            </div>
-          </div>
-
-          {/* Authentic Floating Top Chrome matching IMG_9003..9006 */}
-          <div className="relative z-20 flex shrink-0 items-center justify-between px-3.5 pb-2 pt-0.5">
-            {screenTab === "workstations" ? (
-              <button
-                type="button"
-                onClick={() => setScreenTab("sessions")}
-                className="flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xl transition hover:brightness-110"
-                style={{ backgroundColor: palette.navBg, border: `1px solid ${palette.line}`, color: palette.ink }}
-                aria-label="查看会话列表"
-              >
-                <ChevronLeft size={16} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  closeAllTrays();
-                  if (screenTab === "chat") setScreenTab("sessions");
-                  else if (screenTab === "sessions") setScreenTab("workstations");
-                  else setScreenTab("chat");
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xl transition hover:brightness-110"
-                style={{ backgroundColor: palette.navBg, border: `1px solid ${palette.line}`, color: palette.ink }}
-                aria-label={screenTab === "sessions" ? "返回我的工作站" : "返回"}
-              >
-                <ChevronLeft size={16} />
-              </button>
-            )}
-
-            {/* Center floating capsule in chat, clean title in lists */}
-            {screenTab === "chat" ? (
-              <button
-                type="button"
-                onClick={() => setScreenTab("sessions")}
-                className="mx-1.5 flex min-w-0 max-w-[195px] flex-col items-center rounded-full px-3 py-1 shadow-sm backdrop-blur-xl transition hover:brightness-110 sm:max-w-[235px] sm:px-3.5"
-                style={{ backgroundColor: palette.navBg, border: `1px solid ${palette.line}` }}
-                title="点击查看 CodeCube 会话列表"
-              >
-                <div className="flex max-w-full items-center gap-1.5 text-[12px] font-semibold sm:text-[12.5px]" style={{ color: palette.strong }}>
-                  <DriverIcon driver={activeSession.driver} size={13} scheme={scheme} />
-                  <span className="truncate">{activeSession.title}</span>
-                </div>
-                <div className="flex max-w-full items-center gap-1 text-[9.5px]" style={{ color: palette.muted }}>
-                  <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full"
-                    style={{
-                      backgroundColor:
-                        activeSession.status === "failed"
-                          ? palette.red
-                          : activeSession.status === "running"
-                            ? palette.green
-                            : palette.accent,
-                    }}
-                  />
-                  <span className="truncate">
-                    {activeSession.statusText} · {activeDriverSpec?.shortTitle}
-                  </span>
-                </div>
-              </button>
-            ) : (
-              <div className="text-[14px] font-semibold" style={{ color: palette.strong }}>
-                {screenTab === "sessions"
-                  ? "CodeCube 的会话"
-                  : screenTab === "workstations"
-                    ? "我的工作站"
-                    : "工作区 Git & R2"}
-              </div>
-            )}
-
-            {/* Top-right circular button */}
-            {screenTab === "workstations" ? (
-              <button
-                type="button"
-                onClick={() =>
-                  firePocketToast("info", "主题与零信任安全设置", "私钥 Ed25519 + X25519 仅存本地 Keychain")
-                }
-                className="flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xl transition hover:brightness-110"
-                style={{ backgroundColor: palette.navBg, border: `1px solid ${palette.line}`, color: palette.ink }}
-                aria-label="打开设置"
-              >
-                <Settings size={15} />
-              </button>
-            ) : screenTab === "chat" ? (
-              <button
-                type="button"
-                onClick={() => setScreenTab("git")}
-                className="flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xl transition hover:brightness-110"
-                style={{ backgroundColor: palette.navBg, border: `1px solid ${palette.line}`, color: palette.ink }}
-                aria-label="检查工作区 Git 变更"
-              >
-                <MoreHorizontal size={15} />
-              </button>
-            ) : (
-              <span className="w-8" aria-hidden="true" />
-            )}
-          </div>
-
-          {/* MAIN SCREEN CONTENT */}
-          {screenTab === "sessions" && (
-            <SessionListScreen
-              sessions={POCKET_SESSIONS}
-              activeSessionId={activeSessionId}
-              palette={palette}
-              scheme={scheme}
-              onSelectSession={handleSwitchSession}
-              onNewSession={() => {
-                const idx = POCKET_SESSIONS.findIndex((s) => s.id === activeSessionId);
-                const next = POCKET_SESSIONS[(idx + 1) % POCKET_SESSIONS.length];
-                handleSwitchSession(next.id);
-              }}
-            />
-          )}
-
-          {screenTab === "workstations" && (
-            <WorkstationListScreen
-              palette={palette}
-              scheme={scheme}
-              onVerifyPair={() =>
-                firePocketToast("success", "短码指纹核验一致 · 8F3A-C21D", "拒绝同账号静默自动信任，安全性优先")
-              }
-              onSelectWorkstation={() => setScreenTab("sessions")}
-            />
-          )}
-
-          {screenTab === "git" && <GitInspectorView palette={palette} />}
-
-          {screenTab === "chat" && (
-            <div className="relative flex min-h-0 flex-1 flex-col">
-              {/* Scrollable Chat Context passing directly beneath floating composer (NO bottom opaque mask!) */}
+          {/* Ambient Wallpaper Glow & Pattern: ONLY rendered when NOT flat native_ios */}
+          {!spec.isFlat && (
+            <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
               <div
-                ref={chatScrollRef}
-                onScroll={handleChatScroll}
-                onClick={() => {
-                  if (composerExpanded && !anyOverlayOpen) collapseComposer();
+                className="absolute -top-24 -right-24 h-64 w-64 rounded-full blur-3xl"
+                style={{ background: palette.wallpaperGlowA }}
+              />
+              <div
+                className="absolute bottom-20 -left-24 h-64 w-64 rounded-full blur-3xl"
+                style={{ background: palette.wallpaperGlowB }}
+              />
+              <div
+                className="absolute inset-0 opacity-60"
+                style={{
+                  backgroundImage: `radial-gradient(${palette.gridColor} 1px, transparent 1px)`,
+                  backgroundSize: "18px 18px",
                 }}
-                className="phone-scroll flex-1 space-y-2.5 overflow-y-auto px-3.5 pt-1 pb-24"
-              >
-                {/* Centered Date Pill — clickable to preview centered return-to-bottom button from IMG_9006 */}
-                <div className="flex justify-center">
+              />
+            </div>
+          )}
+
+          {/* iOS Status Bar + Dynamic Island + Live Activity */}
+          <div className="relative z-30 flex h-[44px] shrink-0 items-center justify-between px-5 pt-1 select-none">
+            <span
+              className="text-[12.5px] font-semibold tracking-tight"
+              style={{ color: palette.strong }}
+            >
+              9:41
+            </span>
+
+            {/* Dynamic Island */}
+            <div
+              className="flex h-[26px] items-center gap-1.5 rounded-full bg-black px-2.5 text-[10px] font-medium text-white shadow-sm transition-all"
+              style={{ minWidth: isRunning && screen === "chat" ? "148px" : "98px", justifyContent: "space-between" }}
+            >
+              {isRunning && screen === "chat" ? (
+                <>
+                  <span className="flex items-center gap-1">
+                    <CodechoLogoMark size={13} />
+                    <span className="text-[9.5px] font-semibold text-[#7CF6B7]">
+                      {activeDriverSpec.shortTitle}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1 text-[9px] text-white/80">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#34C759] animate-pulse" />
+                    2/3
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="h-2.5 w-2.5 rounded-full bg-neutral-900 ring-1 ring-neutral-800" />
+                  <span className="h-2 w-2 rounded-full bg-emerald-950/80" />
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5" style={{ color: palette.strong }}>
+              <Wifi size={12} />
+              <BatteryCharging size={14} />
+            </div>
+          </div>
+
+          {/* Codecho App Navigation Header */}
+          <div
+            className="relative z-20 flex shrink-0 items-center justify-between gap-2 px-3 py-2 backdrop-blur-md"
+            style={{
+              backgroundColor: palette.navBg,
+              borderBottom: `1px solid ${palette.line}`,
+            }}
+          >
+            {screen === "chat" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigateConsoleTab("sessions")}
+                  className="flex items-center gap-0.5 text-[12px] font-medium"
+                  style={{ color: palette.accent }}
+                >
+                  <ArrowLeft size={14} />
+                  <span>会话</span>
+                </button>
+
+                <div className="min-w-0 flex-1 text-center">
+                  <div className="flex items-center justify-center gap-1">
+                    <DriverIcon driver={currentDriver} size={13} scheme={scheme} />
+                    <span className="truncate text-[12.5px] font-semibold" style={{ color: palette.strong }}>
+                      {activeSession.title}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-center gap-1 text-[9.5px]" style={{ color: palette.muted }}>
+                    <button
+                      type="button"
+                      onClick={() => setScreen("projectDetail")}
+                      className="rounded px-1 py-0.2 font-mono hover:underline"
+                      style={{ backgroundColor: palette.well, color: palette.accent }}
+                    >
+                      {selectedProject.name}
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowModelPicker((v) => !v)}
+                      className="inline-flex items-center gap-0.5 font-mono"
+                      style={{ color: palette.ink }}
+                    >
+                      {selectedModel}
+                      <ChevronDown size={9} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  {/* Running vs Idle interactive demo switcher */}
+                  <button
+                    type="button"
+                    onClick={() => setIsRunning((v) => !v)}
+                    className="rounded-full px-2 py-0.5 text-[9.5px] font-semibold transition-colors"
+                    style={{
+                      backgroundColor: isRunning ? palette.greenBg : palette.well,
+                      color: isRunning ? palette.green : palette.muted,
+                    }}
+                    title="切换运行态 / 空闲态以查看发送按钮变化"
+                  >
+                    {isRunning ? "运行中" : "空闲"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleHotShiftDriver}
+                    className="flex h-6 w-6 items-center justify-center rounded-full"
+                    style={{ backgroundColor: palette.well, color: palette.accent }}
+                    title="/shift 切换 Agent 驱动"
+                  >
+                    <RefreshCw size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScreen("git")}
+                    className="flex h-6 w-6 items-center justify-center rounded-full"
+                    style={{ backgroundColor: palette.well, color: palette.ink }}
+                    title="Git 检查器"
+                  >
+                    <GitBranch size={11} />
+                  </button>
+                </div>
+              </>
+            ) : screen === "projectDetail" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigateConsoleTab("projects")}
+                  className="flex items-center gap-0.5 text-[12px] font-medium"
+                  style={{ color: palette.accent }}
+                >
+                  <ArrowLeft size={14} />
+                  <span>项目</span>
+                </button>
+                <div className="text-center">
+                  <div className="text-[13px] font-semibold" style={{ color: palette.strong }}>
+                    {selectedProject.name}
+                  </div>
+                  <div className="text-[9.5px]" style={{ color: palette.muted }}>
+                    Shift 工程详情 · 7 维度控制面
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScreen("git")}
+                  className="text-[11.5px] font-medium"
+                  style={{ color: palette.accent }}
+                >
+                  Git
+                </button>
+              </>
+            ) : screen === "git" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setScreen("chat")}
+                  className="flex items-center gap-0.5 text-[12px] font-medium"
+                  style={{ color: palette.accent }}
+                >
+                  <ArrowLeft size={14} />
+                  <span>返回</span>
+                </button>
+                <span className="text-[13px] font-semibold" style={{ color: palette.strong }}>
+                  Git 检查器
+                </span>
+                <span className="text-[10.5px] font-mono" style={{ color: palette.green }}>
+                  main
+                </span>
+              </>
+            ) : (
+              /* Console Header for sessions | projects | settings | workstations */
+              <>
+                <div className="flex items-center gap-2">
+                  <CodechoLogoMark size={20} />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[13.5px] font-bold tracking-tight" style={{ color: palette.strong }}>
+                        Codecho
+                      </span>
+                      <span
+                        className="rounded px-1.5 py-0.2 text-[9px] font-medium"
+                        style={{ backgroundColor: palette.well, color: palette.muted }}
+                      >
+                        {screen === "projects"
+                          ? "项目"
+                          : screen === "settings"
+                            ? "设置"
+                            : screen === "workstations"
+                              ? "工作站"
+                              : "会话"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setScreen("workstations")}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                    style={{ backgroundColor: palette.greenBg, color: palette.green }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: palette.green }} />
+                    2 在线
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
-                      chatScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                      setShowQuotaCard(true);
+                      setScreen("chat");
                     }}
-                    className="rounded-full px-2.5 py-0.5 text-[10px] transition hover:brightness-110"
-                    style={{ backgroundColor: palette.navBg, border: `1px solid ${palette.line}`, color: palette.muted }}
-                    title="点击回溯顶部历史，观察居中回到底部按钮浮出"
+                    className="flex h-6 w-6 items-center justify-center rounded-full"
+                    style={{ backgroundColor: palette.well, color: palette.accent }}
+                    title="模型额度"
                   >
-                    今天 · 点击回溯顶部预览回底按钮
+                    <Cpu size={12} />
                   </button>
                 </div>
+              </>
+            )}
+          </div>
 
-                {/* System / Slash Receipt Card matching IMG_9005 */}
-                <div
-                  className="max-w-[78%] rounded-[14px] px-2.5 py-1.5 text-[10.5px]"
-                  style={{ backgroundColor: palette.card, border: `1px solid ${palette.line}` }}
-                >
-                  <div className="flex items-center gap-1.5 font-medium" style={{ color: palette.strong }}>
-                    <span className="text-[11px]" style={{ color: palette.green }}>
-                      ✓
-                    </span>
-                    <span>调整模型 · {activeDriverSpec?.shortTitle}</span>
-                    <span style={{ color: palette.accent }}>已完成</span>
-                  </div>
-                  <div className="mt-0.5 font-mono text-[9.5px]" style={{ color: palette.muted }}>
-                    /model {selectedModel} · {selectedEffort}
-                  </div>
-                </div>
-
-                {/* Terminal Command Card matching IMG_9006 */}
-                <TerminalCommandCard
-                  cmd={activeSession.terminalCmd}
+          {/* Main Body Content */}
+          <div className="relative z-10 min-h-0 flex-1 overflow-hidden">
+            {screen === "projects" && (
+              <div className="phone-scroll h-full overflow-y-auto pb-16">
+                <ProjectsTabScreen
                   palette={palette}
-                  onCopy={() => firePocketToast("info", "已复制终端命令", activeSession.terminalCmd)}
+                  projects={projects}
+                  onSelectProject={(id) => {
+                    setSelectedProjectId(id);
+                    setProjectDetailTab("repos");
+                    setScreen("projectDetail");
+                  }}
+                  onStartProjectChat={() => {
+                    setScreen("chat");
+                    fireToast("info", "已从项目上下文开启会话");
+                  }}
+                  onOpenWorkstations={() => setScreen("workstations")}
                 />
+              </div>
+            )}
 
-                {/* User Bubble with Image Attachment Preview matching IMG_9005 */}
-                <div className="flex justify-end">
+            {screen === "projectDetail" && (
+              <ProjectDetailScreen
+                palette={palette}
+                project={selectedProject}
+                activeTab={projectDetailTab}
+                onSelectTab={setProjectDetailTab}
+                onToggleRule={handleToggleRule}
+                onOpenGit={() => setScreen("git")}
+                onStartSession={() => setScreen("chat")}
+                onNotify={(t, m) => fireToast("info", t, m)}
+              />
+            )}
+
+            {screen === "sessions" && (
+              <div className="h-full pb-14">
+                <SessionListScreen
+                  palette={palette}
+                  activeSessionId={activeSessionId}
+                  onSelectSession={(id) => {
+                    setActiveSessionId(id);
+                    const matched = POCKET_SESSIONS.find((s) => s.id === id);
+                    if (matched) setCurrentDriver(matched.driver);
+                    setScreen("chat");
+                  }}
+                  onNewSession={() => navigateConsoleTab("projects")}
+                />
+              </div>
+            )}
+
+            {screen === "settings" && (
+              <SettingsHierarchyScreen
+                palette={palette}
+                themeId={themeId}
+                scheme={scheme}
+                onSelectTheme={handleThemeSwitch}
+                onToggleScheme={() => setScheme((s) => (s === "dark" ? "light" : "dark"))}
+                onOpenWorkstations={() => setScreen("workstations")}
+                onShowQuota={() => {
+                  setShowQuotaCard(true);
+                  setScreen("chat");
+                }}
+              />
+            )}
+
+            {screen === "workstations" && (
+              <WorkstationListScreen
+                palette={palette}
+                onPairClick={() => fireToast("info", "配对短码：X7K2-9M4P", "请在桌面端运行 codaway worker start --pair")}
+                onEnterSessions={() => navigateConsoleTab("sessions")}
+              />
+            )}
+
+            {screen === "git" && <GitInspectorView palette={palette} />}
+
+            {screen === "chat" && (
+              <div className="flex h-full flex-col">
+                {/* Inline ModelPicker drawer when toggled */}
+                {showModelPicker && (
                   <div
-                    className="max-w-[82%] space-y-1.5 rounded-[18px] rounded-br-[6px] p-2.5 text-[11.5px] leading-relaxed shadow-sm"
-                    style={{ backgroundColor: palette.userBubbleBg, color: palette.userBubbleInk }}
+                    className="z-20 mx-3 mt-2 rounded-[14px] p-2.5 shadow-lg"
+                    style={{ backgroundColor: palette.popover, border: `1px solid ${palette.line}` }}
                   >
-                    {activeSession.attachmentLabel && (
-                      <div
-                        className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-[10px]"
-                        style={{ backgroundColor: scheme === "dark" ? "rgba(0, 0, 0, 0.25)" : "rgba(0, 0, 0, 0.08)" }}
-                      >
-                        <ImageIcon size={13} className="shrink-0 opacity-85" />
-                        <span className="truncate font-mono">{activeSession.attachmentLabel}</span>
-                      </div>
-                    )}
-                    <div>{activeSession.userPrompt}</div>
-                    <div className="text-right text-[9.5px] opacity-75">✓ 已送达工作站 {activeSession.time}</div>
+                    <ModelPicker
+                      inline
+                      showTrigger={false}
+                      showRatings={false}
+                      showWebSearch={false}
+                      showKeycaps={false}
+                      models={pickerModels}
+                      value={selectedModel}
+                      onChange={(id) => {
+                        setSelectedModel(id);
+                        setShowModelPicker(false);
+                        fireToast("success", `切换模型为 ${id}`);
+                      }}
+                      thinking
+                      effort={selectedEffort}
+                      effortOptions={EFFORT_OPTIONS}
+                      onEffortChange={(ef) => {
+                        setSelectedEffort(ef);
+                        fireToast("info", `思考档位切换为 ${ef}`);
+                      }}
+                    />
                   </div>
-                </div>
+                )}
 
-                {/* ThinkingLoader + Toggle */}
-                <div className="flex items-center gap-2">
-                  <ThinkingLoader
-                    phases={["正在深度思考", "梳理上下文", "规划执行路径"]}
-                    interval={2100}
-                    loop
-                    done={thinkingDone}
-                    doneLabel="思考已完成 · 共 18 秒"
-                    size="sm"
-                    variant="pill"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setThinkingDone((v) => !v)}
-                    className="rounded-full px-2 py-0.5 text-[9.5px] font-medium transition"
-                    style={{
-                      backgroundColor: palette.well,
-                      color: palette.bodyMuted,
-                      border: `1px solid ${palette.line}`,
-                    }}
-                  >
-                    {thinkingDone ? "模拟思考中" : "完成思考"}
-                  </button>
-                </div>
-
-                {/* AgentMonitor with Real Circular Brand Icon */}
-                <AgentMonitor
-                  state="finished"
-                  circularFace
-                  hideName
-                  timestampText={activeSession.time}
-                  agent={{
-                    name: activeDriverSpec?.shortTitle ?? "Codex",
-                    mark: <DriverIcon driver={activeSession.driver} size={14} scheme={scheme} />,
-                  }}
-                  steps={INITIAL_STEPS}
-                  since={1000}
-                  until={59000}
-                  outcome={{ added: 184, removed: 42, files: 3 }}
-                  defaultFolded
-                  labels={{
-                    states: {
-                      idle: "空闲",
-                      running: "执行中",
-                      waiting: "需确认",
-                      paused: "已暂停",
-                      finished: "已完成",
-                      failed: "失败",
-                      cancelled: "已取消",
-                    },
-                    finishedIn: "已完成 · 用时",
-                    openLog: "终端",
-                    foldAway: "收起详情",
-                    openCard: "展开步骤",
-                  }}
-                  onOpenLog={() => firePocketToast("info", "打开终端日志抽屉", "已加载 4 MiB harness-shim 环形缓冲")}
-                />
-
-                {/* Assistant Bubble */}
+                {/* Chat Scroll Feed */}
                 <div
-                  className="rounded-[18px] rounded-bl-[6px] p-2.5 text-[11.5px] leading-relaxed"
-                  style={{
-                    backgroundColor: palette.assistantBubbleBg,
-                    border: `1px solid ${palette.assistantBubbleBorder}`,
-                    color: palette.ink,
-                  }}
+                  ref={chatScrollRef}
+                  className="phone-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-2.5"
                 >
-                  {activeSession.assistantSummary}
-                </div>
+                  {messages.map((msg) => {
+                    if (msg.sender === "system") {
+                      return (
+                        <div key={msg.id} className="flex justify-center">
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px]"
+                            style={{ backgroundColor: palette.well, color: palette.bodyMuted }}
+                          >
+                            <Sparkles size={9} style={{ color: palette.accent }} />
+                            {msg.text}
+                          </span>
+                        </div>
+                      );
+                    }
+                    if (msg.sender === "user") {
+                      return (
+                        <div key={msg.id} className="flex flex-col items-end">
+                          <div
+                            className="max-w-[85%] rounded-[16px] rounded-br-[4px] px-3 py-2 text-[12px] leading-snug"
+                            style={{
+                              backgroundColor: palette.userBubbleBg,
+                              color: palette.userBubbleInk,
+                            }}
+                          >
+                            {msg.steerBadge && (
+                              <span
+                                className="mb-1 inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[9px] font-semibold"
+                                style={{ backgroundColor: "rgba(255,255,255,0.22)" }}
+                              >
+                                <Zap size={9} /> 已注入 Steer
+                              </span>
+                            )}
+                            <div>{msg.text}</div>
+                            {msg.mentions && msg.mentions.length > 0 && (
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {msg.mentions.map((m) => (
+                                  <span
+                                    key={m}
+                                    className="rounded px-1.5 py-0.5 font-mono text-[9.5px]"
+                                    style={{
+                                      backgroundColor:
+                                        themeId === "native_ios"
+                                          ? "rgba(255,255,255,0.2)"
+                                          : scheme === "dark"
+                                            ? "rgba(0,0,0,0.28)"
+                                            : "rgba(0,0,0,0.08)",
+                                    }}
+                                  >
+                                    @{m}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={msg.id} className="flex flex-col items-start">
+                        <div
+                          className="max-w-[90%] rounded-[16px] rounded-bl-[4px] px-3 py-2 text-[12px] leading-snug"
+                          style={{
+                            backgroundColor: palette.assistantBubbleBg,
+                            border: `1px solid ${palette.assistantBubbleBorder}`,
+                            color: palette.ink,
+                          }}
+                        >
+                          <div>{msg.text}</div>
+                          {msg.cmdCard && <TerminalCommandCard cmd={msg.cmdCard} palette={palette} />}
+                        </div>
+                      </div>
+                    );
+                  })}
 
-                {/* Interactive Face ID ApprovalCard */}
-                <div className="space-y-1">
+                  {/* Thinking indicator — plain system spinner on native_ios, ThinkingLoader on rich themes */}
+                  <div className="flex items-center justify-between">
+                    {spec.isFlat ? (
+                      <div
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px]"
+                        style={{ backgroundColor: palette.card, border: `1px solid ${palette.line}`, color: palette.bodyMuted }}
+                      >
+                        <RefreshCw size={11} className={isRunning ? "animate-spin" : ""} style={{ color: palette.accent }} />
+                        <span>{isRunning ? "正在协同执行与归因…" : "本回合已完成 · 18 秒"}</span>
+                      </div>
+                    ) : (
+                      <ThinkingLoader
+                        phases={["梳理上下文", "规划执行路径", "写入规约与归因"]}
+                        interval={2200}
+                        loop
+                        done={!isRunning || thinkingDone}
+                        doneLabel="思考已完成 · 18s"
+                        size="sm"
+                        variant="pill"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setThinkingDone((v) => !v)}
+                      className="rounded-full px-2 py-0.5 text-[9.5px]"
+                      style={{ backgroundColor: palette.well, color: palette.bodyMuted }}
+                    >
+                      {thinkingDone ? "继续思考" : "完成态"}
+                    </button>
+                  </div>
+
+                  {/* AgentMonitor showing executed Steer steps */}
+                  <AgentMonitor
+                    state={isRunning ? "running" : "finished"}
+                    circularFace
+                    hideName
+                    timestampText="16:41"
+                    agent={{
+                      name: activeDriverSpec.shortTitle,
+                      mark: <DriverIcon driver={currentDriver} size={14} scheme={scheme} />,
+                    }}
+                    steps={monitorSteps}
+                    since={runClockOrigin}
+                    until={isRunning || !runClockOrigin ? undefined : runClockOrigin + 42000}
+                    outcome={isRunning ? undefined : { added: 184, removed: 24, files: 4 }}
+                    defaultFolded={false}
+                    labels={{
+                      states: {
+                        running: "运行中",
+                        finished: "已完成",
+                        waiting: "待处理",
+                        paused: "已暂停",
+                        failed: "失败",
+                        cancelled: "已取消",
+                      },
+                      finishedIn: "用时",
+                      openLog: "原始流",
+                      foldAway: "折叠",
+                      openCard: "展开",
+                    }}
+                  />
+
+                  {showQuotaCard && (
+                    <SimulatorQuotaCard palette={palette} onDismiss={() => setShowQuotaCard(false)} />
+                  )}
+
+                  {/* Face ID ApprovalCard */}
                   <ApprovalCard
-                    title="执行构建校验并同步工作区"
-                    description="Worker 请求在工作区运行构建与测试脚本"
+                    title="执行 swift test 并 sync-gui"
+                    description="自动测试 ThemeCatalog 6 套皮肤并更新本地 MCP"
                     risk="medium"
                     icon={<ScanFace size={14} />}
-                    label={`${activeDriverSpec?.shortTitle ?? "CODEX"} · Face ID 安全审批`}
+                    label={`${activeDriverSpec.shortTitle} · Face ID 审批`}
                     details={[
-                      { label: "命令", value: activeSession.terminalCmd },
-                      { label: "工作区", value: `~/${activeSession.workspace}` },
+                      { label: "命令", value: "codaway shift sync-gui" },
+                      { label: "项目", value: selectedProject.name },
                     ]}
                     status={approvalStatus}
                     approveLabel="面容 ID 批准"
                     denyLabel="拒绝"
-                    alwaysLabel="本工作区自动信任"
+                    alwaysLabel="始终信任项目"
                     shortcuts={false}
-                    onApprove={() => {
+                    onApprove={(res) => {
                       setApprovalStatus("approved");
-                      firePocketToast("success", "Face ID 验证通过 · 已批准", "Worker 已继续执行");
+                      fireToast("success", res.always ? "已设为项目信任规则" : "Face ID 审批已通过");
                     }}
                     onDeny={() => {
                       setApprovalStatus("denied");
-                      firePocketToast("info", "已拒绝该高危命令", "Worker 已中止执行");
+                      fireToast("error", "已拦截高危执行请求");
                     }}
                   />
-                  {approvalStatus !== "pending" && (
-                    <button
-                      type="button"
-                      onClick={() => setApprovalStatus("pending")}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[9.5px] font-medium"
-                      style={{ backgroundColor: palette.well, color: palette.accent }}
-                    >
-                      <RotateCcw size={10} /> 重置审批演示
-                    </button>
-                  )}
-                </div>
 
-                {/* Interactive DecisionCard */}
-                {decisions.length > 0 && (
+                  {/* DecisionCard */}
                   <DecisionCard
                     decisions={decisions}
                     labels={{
-                      needsYou: "需要选择",
-                      later: "稍后处理",
-                      show: "展开选择",
+                      needsYou: "需要决策",
+                      later: "稍后",
+                      show: "展开",
                       recommended: "推荐",
                       own: "输入自定义指令…",
                       send: "发送",
-                      answered: "已响应",
+                      answered: "已选择",
                       allDone: "暂无待决策项",
-                      waiting: (n) => `${n} 项选择等待处理`,
+                      waiting: (n) => `${n} 项待确认`,
                       of: (i, n) => `${i} / ${n}`,
                     }}
-                    onDecide={(id, answer) => {
-                      setDecisions((prev) => prev.filter((d) => d.id !== id));
+                    onDecide={(_id, ans) => {
                       const label =
-                        typeof answer === "object" && answer.text
-                          ? answer.text
-                          : typeof answer === "object"
-                            ? answer.option
-                            : answer;
-                      setUserMessages((prev) => [...prev, { text: `已确认策略：${label}`, mentions: [] }]);
-                      firePocketToast("success", "选择已发送至 Worker", `策略 ${label} 已下发`);
+                        typeof ans === "object"
+                          ? ans.option ?? ans.text ?? "已确认"
+                          : String(ans);
+                      fireToast("success", `已提交决策：${label}`);
+                      setDecisions([]);
                     }}
                   />
-                )}
+                </div>
 
-                {/* User live sent messages with inline MentionChips */}
-                {showQuotaCard && (
-                  <SimulatorQuotaCard palette={palette} onDismiss={() => setShowQuotaCard(false)} />
-                )}
-
-                {userMessages.map((msg, idx) => (
-                  <div key={`${msg.text}-${idx}`} className="flex justify-end">
-                    <div
-                      className="max-w-[84%] space-y-1.5 rounded-[18px] rounded-br-[6px] px-3 py-2 text-[11.5px]"
-                      style={{ backgroundColor: palette.userBubbleBg, color: palette.userBubbleInk }}
-                    >
-                      {msg.attachment && (
-                        <div
-                          className="rounded-lg px-2 py-1 font-mono text-[10px]"
-                          style={{ backgroundColor: scheme === "dark" ? "rgba(0, 0, 0, 0.25)" : "rgba(0, 0, 0, 0.08)" }}
-                        >
-                          🔒 {msg.attachment}
-                        </div>
-                      )}
-                      {msg.mentions.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {msg.mentions.map((f) => (
-                            <span
-                              key={f.id}
-                              className="rounded px-1.5 py-0.5 font-mono text-[10px]"
-                              style={{ backgroundColor: scheme === "dark" ? "rgba(0, 0, 0, 0.25)" : "rgba(0, 0, 0, 0.08)" }}
-                            >
-                              @{f.name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {msg.text && <div>{msg.text}</div>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* FLOATING COMPOSER & OVERLAYS (Zero bottom opaque mask, matching IMG_9005..9010) */}
-              <div className="pointer-events-none absolute right-0 bottom-2.5 left-0 z-30 flex flex-col">
-                {/* Centered Scroll-to-Latest Button matching IMG_9006 */}
-                {showScrollBottomBtn && !anyOverlayOpen && !composerExpanded && (
-                  <div className="mb-2 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={() => scrollToChatBottom(true)}
-                      className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full shadow-lg backdrop-blur-xl transition hover:scale-105"
-                      style={{
-                        backgroundColor: palette.navBg,
-                        border: `1px solid ${palette.line}`,
-                        color: palette.strong,
-                      }}
-                      aria-label="回到底部最新消息"
-                    >
-                      <ChevronDown size={15} />
-                    </button>
-                  </div>
-                )}
-
-                {/* Overlay Popovers above composer */}
-                <div className="pointer-events-auto">
-                  {atPickerOpen && (
-                    <AtFilePickerOverlay
-                      files={POCKET_QUICK_FILES}
-                      tall={atPickerTall}
-                      palette={palette}
-                      onToggleHeight={() => setAtPickerTall((v) => !v)}
-                      onPickFile={handlePickFile}
-                      onClose={() => setAtPickerOpen(false)}
-                    />
-                  )}
-
-                  {slashDrawerOpen && (
+                {/* Bottom Floating Composer + Collapsible Queue Tray */}
+                <div className="relative z-20 shrink-0 px-3 pb-2 pt-1">
+                  {showCmdSheet && (
                     <FloatingCommandSheet
-                      driver={activeSession.driver}
                       palette={palette}
-                      scheme={scheme}
-                      onSelectCmd={(cmd, desc) => {
-                        setSlashDrawerOpen(false);
+                      driver={currentDriver}
+                      onSelectCommand={(cmd) => {
+                        setShowCmdSheet(false);
                         if (cmd === "/quota") {
                           setShowQuotaCard(true);
-                          firePocketToast("success", "已返回工作站模型额度卡片", "Codex 68% · Cursor 82% · Antigravity 100%");
-                          requestAnimationFrame(() => scrollToChatBottom(true));
+                        } else if (cmd === "/git") {
+                          setScreen("git");
                         } else if (cmd === "/shift") {
-                          const nextOrder: Record<DriverKey, DriverKey> = {
-                            CODEX: "ANTIGRAVITY",
-                            ANTIGRAVITY: "CURSOR",
-                            CURSOR: "CLAUDE_CODE",
-                            CLAUDE_CODE: "CODEX",
-                            OPENCODE: "CODEX",
-                            DEEPSEEK_TUI: "CODEX",
-                            SHELL: "CODEX",
-                          };
-                          const nextDrv = nextOrder[activeSession.driver];
-                          const targetSession = POCKET_SESSIONS.find((s) => s.driver === nextDrv) ?? POCKET_SESSIONS[0];
-                          firePocketToast("info", `已触发 /shift 上下文接力`, `无缝切换至 ${targetSession.driver} 并继承项目规约`);
+                          handleHotShiftDriver();
                         } else {
-                          setPromptText(`${cmd} `);
-                          setComposerExpanded(true);
-                          firePocketToast("info", `已载入指令 ${cmd}`, desc);
+                          setDraftText((t) => `${cmd} ${t}`);
                         }
                       }}
-                      onClose={() => setSlashDrawerOpen(false)}
+                      onClose={() => setShowCmdSheet(false)}
                     />
                   )}
 
-                  {attachDrawerOpen && (
+                  {showAttachSheet && (
                     <FloatingAttachmentSheet
                       palette={palette}
-                      onUploadPhoto={() => {
-                        setAttachDrawerOpen(false);
-                        setUserMessages((prev) => [
-                          ...prev,
-                          { text: "请分析这张界面截图的实现细节", mentions: [], attachment: "/photo · ui-preview.png (E2EE)" },
-                        ]);
-                        firePocketToast("success", "照片已端到端加密传输", "经 R2 零知识桶送达工作站并保留缩略图");
+                      onPickFile={(name) => {
+                        setShowAttachSheet(false);
+                        setDraftMentions((prev) => (prev.includes(name) ? prev : [...prev, name]));
                       }}
-                      onUploadFile={() => {
-                        setAttachDrawerOpen(false);
-                        setUserMessages((prev) => [
-                          ...prev,
-                          { text: "已上传补丁至工作区目录", mentions: [], attachment: "/file · auth-audit.diff (14 KB)" },
-                        ]);
-                        firePocketToast("success", "文件已加密传输至工作区", "R2 临时签名 15 分钟自动焚毁");
+                      onOpenGit={() => {
+                        setShowAttachSheet(false);
+                        setScreen("git");
                       }}
+                      onClose={() => setShowAttachSheet(false)}
                     />
                   )}
 
-                  {modelPickerOpen && (
-                    <div
-                      className="mx-3.5 mb-2 overflow-hidden rounded-[22px] shadow-2xl backdrop-blur-2xl"
-                      style={{
-                        backgroundColor: palette.popover,
-                        border: `1px solid ${palette.line}`,
+                  {showAtPicker && (
+                    <AtFilePickerOverlay
+                      palette={palette}
+                      query={atQuery}
+                      onQueryChange={setAtQuery}
+                      onSelectFile={(file) => {
+                        setDraftMentions((prev) => (prev.includes(file.name) ? prev : [...prev, file.name]));
+                        setShowAtPicker(false);
+                        setAtQuery("");
                       }}
-                    >
-                      <div
-                        className="flex items-center justify-between px-3.5 py-2 text-[12px] font-semibold"
-                        style={{ borderBottom: `1px solid ${palette.line}`, color: palette.strong }}
-                      >
-                        <span>模型</span>
-                        <button
-                          type="button"
-                          onClick={() => setModelPickerOpen(false)}
-                          className="flex h-6 w-6 items-center justify-center rounded-full"
-                          style={{ backgroundColor: palette.well, color: palette.muted }}
-                          aria-label="收起模型选择面板"
-                        >
-                          <X size={12} />
-                        </button>
-                      </div>
-                      <div className="p-1.5">
-                        <ModelPicker
-                          inline
-                          showTrigger={false}
-                          showRatings={false}
-                          showWebSearch={false}
-                          showKeycaps={false}
-                          models={pickerModels}
-                          value={selectedModel}
-                          onChange={handleSelectModel}
-                          thinking
-                          effort={selectedEffort}
-                          effortOptions={EFFORT_OPTIONS}
-                          onEffortChange={handleSelectEffort}
-                          pendingModelId={pendingModelId}
-                          pendingEffortId={pendingEffortId}
-                          labels={{
-                            modelHeader: `${activeDriverSpec?.shortTitle ?? ""} 可用模型`,
-                            effortLabel: "思考程度",
-                          }}
+                      onClose={() => setShowAtPicker(false)}
+                    />
+                  )}
+
+                  {/* Collapsible Pending Queue + Unexecuted Steer Tray */}
+                  <QueuedInputsTrayView
+                    items={queuedItems}
+                    palette={palette}
+                    onPromoteToSteer={(id) => {
+                      setQueuedItems((prev) =>
+                        prev.map((it) => (it.id === id ? { ...it, mode: "steer" } : it)),
+                      );
+                      fireToast("success", "⚡ 已转为即时 Steer 引导");
+                    }}
+                    onRemove={(id) => setQueuedItems((prev) => prev.filter((it) => it.id !== id))}
+                    onClear={() => setQueuedItems([])}
+                  />
+
+                  {/* Mention pills inside composer */}
+                  {draftMentions.length > 0 && (
+                    <div className="mb-1 flex flex-wrap gap-1 px-1">
+                      {draftMentions.map((m) => (
+                        <MentionChip
+                          key={m}
+                          name={m}
+                          palette={palette}
+                          onRemove={() => setDraftMentions((prev) => prev.filter((x) => x !== m))}
                         />
-                      </div>
+                      ))}
                     </div>
                   )}
-                </div>
 
-                {/* Floating Frosted Composer Bar (unfocused compact pill vs focused expanded card) */}
-                <div className="pointer-events-auto px-4">
-                  {!composerExpanded ? (
-                    <div
-                      className="flex h-[42px] items-center gap-1.5 rounded-full px-1.5 shadow-xl backdrop-blur-2xl transition-all"
-                      style={{
-                        backgroundColor: palette.navBg,
-                        border: `1px solid ${palette.line}`,
+                  {/* Composer Pill Bar */}
+                  <div
+                    className="flex h-[44px] items-center gap-1.5 rounded-full px-1.5"
+                    style={{
+                      backgroundColor: palette.card,
+                      border: `1px solid ${palette.line}`,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeAllSheets();
+                        setShowAttachSheet(true);
                       }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                      style={{ backgroundColor: palette.well, color: palette.bodyMuted }}
+                      title="附件"
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSlashDrawerOpen(false);
-                          setModelPickerOpen(false);
-                          setAtPickerOpen(false);
-                          setAttachDrawerOpen((v) => !v);
-                        }}
-                        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition"
-                        style={{
-                          backgroundColor: attachDrawerOpen ? palette.accent : palette.well,
-                          color: attachDrawerOpen ? palette.sendInk : palette.bodyMuted,
-                        }}
-                        aria-label={attachDrawerOpen ? "关闭附件面板" : "添加图片或文件"}
-                      >
-                        {attachDrawerOpen ? <X size={14} /> : <Plus size={15} />}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setComposerExpanded(true)}
-                        className="flex-1 cursor-text px-1.5 text-left text-[12.5px]"
-                        style={{ color: palette.muted }}
-                        aria-label="展开输入框"
-                      >
-                        接下来...
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={openAtPicker}
-                        className="flex h-[26px] items-center justify-center rounded-full px-2 text-[11px] font-semibold transition hover:brightness-110"
-                        style={{ backgroundColor: palette.well, color: palette.accent }}
-                        title="演示 @ 快捷文件引用"
-                      >
-                        @
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAttachDrawerOpen(false);
-                          setModelPickerOpen(false);
-                          setAtPickerOpen(false);
-                          setSlashDrawerOpen((v) => !v);
-                        }}
-                        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition"
-                        style={{
-                          backgroundColor: slashDrawerOpen ? palette.accent : palette.well,
-                          color: slashDrawerOpen ? palette.sendInk : palette.bodyMuted,
-                        }}
-                        aria-label={slashDrawerOpen ? "关闭指令菜单" : "打开三列指令菜单"}
-                      >
-                        {slashDrawerOpen ? <X size={14} /> : <AlignJustify size={13} />}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setComposerExpanded(true)}
-                        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition"
-                        style={{ backgroundColor: palette.well, color: palette.muted }}
-                        aria-label="展开输入"
-                      >
-                        <ArrowUp size={14} />
-                      </button>
-                    </div>
-                  ) : (
-                    <div
-                      className="flex flex-col rounded-[22px] shadow-2xl backdrop-blur-2xl transition-all"
-                      style={{
-                        backgroundColor: palette.navBg,
-                        border: `1px solid ${palette.accent}`,
+                      <Plus size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeAllSheets();
+                        setShowAtPicker(true);
                       }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                      style={{ backgroundColor: palette.well, color: palette.bodyMuted }}
+                      title="@ 文件引用"
                     >
-                      {/* Top drag grab handle matching IMG_9010 */}
-                      <div
-                        onPointerDown={onHandlePointerDown}
-                        onPointerMove={onHandlePointerMove}
-                        onPointerUp={onHandlePointerUp}
-                        title="上下拖拽调整输入框高度，下滑收起"
-                        className="flex h-4 cursor-ns-resize touch-none items-center justify-center"
-                      >
-                        <span className="h-1 w-8 rounded-full" style={{ backgroundColor: palette.muted, opacity: 0.45 }} />
-                      </div>
+                      <AtSign size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeAllSheets();
+                        setShowCmdSheet(true);
+                      }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                      style={{ backgroundColor: palette.well, color: palette.bodyMuted }}
+                      title="/ 快捷命令"
+                    >
+                      <Slash size={12} />
+                    </button>
 
-                      {/* Inline @ mention pills + active @ block matching IMG_9009 */}
-                      {(mentionFiles.length > 0 || atPickerOpen) && (
-                        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-1">
-                          {mentionFiles.map((file) => (
-                            <MentionChip
-                              key={file.id}
-                              file={file}
-                              palette={palette}
-                              onRemove={() => setMentionFiles((prev) => prev.filter((item) => item.id !== file.id))}
-                            />
-                          ))}
-                          {atPickerOpen && (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-[7px] px-1.5 py-0.5 text-[10.5px] font-semibold"
-                              style={{
-                                backgroundColor: "rgba(41, 181, 245, 0.22)",
-                                border: `1px solid ${palette.accent}`,
-                                color: palette.liveBlue,
-                              }}
-                            >
-                              @
-                              <button
-                                type="button"
-                                onClick={() => setAtPickerOpen(false)}
-                                className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full hover:bg-current/[0.15]"
-                                aria-label="关闭当前 @ 触发块"
-                              >
-                                <X size={9} />
-                              </button>
-                            </span>
-                          )}
-                        </div>
-                      )}
+                    <input
+                      type="text"
+                      value={draftText}
+                      onChange={(e) => setDraftText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          handleSendAction(isRunning ? "queue" : undefined);
+                        }
+                      }}
+                      placeholder={isRunning ? "输入引导或排队消息…" : "接下来…"}
+                      className="min-w-0 flex-1 bg-transparent px-1 text-[12px] outline-none"
+                      style={{ color: palette.strong }}
+                    />
 
-                      <textarea
-                        value={promptText}
-                        onChange={(e) => handlePromptChange(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            handleSendMessage();
-                          }
-                        }}
-                        placeholder="接下来...（输入 @ 选择工作区文件）"
-                        style={{ height: Math.max(40, composerBodyHeight - 36), color: palette.strong }}
-                        className="w-full resize-none bg-transparent px-3.5 text-[16px] leading-relaxed outline-none placeholder:opacity-55 sm:text-[12px]"
-                        autoFocus
-                      />
-
-                      <div className="flex items-center gap-1.5 px-2 pb-2 pt-0.5">
+                    {/* Running: Dual Steer (⚡) + Queue (📥) buttons; Idle: Standard Send (↑) */}
+                    {isRunning ? (
+                      <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => {
-                            setModelPickerOpen(false);
-                            setSlashDrawerOpen(false);
-                            setAtPickerOpen(false);
-                            setAttachDrawerOpen((v) => !v);
-                          }}
-                          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition"
+                          onClick={() => handleSendAction("steer")}
+                          aria-label="引导当前回合"
+                          title="引导当前回合 (Steer)"
+                          className="flex h-[30px] w-[30px] items-center justify-center rounded-full transition-transform active:scale-95"
                           style={{
-                            backgroundColor: attachDrawerOpen ? palette.accent : palette.well,
-                            color: attachDrawerOpen ? palette.sendInk : palette.bodyMuted,
+                            backgroundColor: palette.amberBg,
+                            border: `1px solid ${palette.amber}70`,
+                            color: palette.amber,
                           }}
-                          aria-label="添加附件"
                         >
-                          {attachDrawerOpen ? <X size={14} /> : <Plus size={14} />}
+                          <Zap size={13} />
                         </button>
-
-                        {/* Inline Model & Thinking pill matching IMG_9009 / IMG_9010 */}
                         <button
                           type="button"
-                          onClick={() => {
-                            setSlashDrawerOpen(false);
-                            setAttachDrawerOpen(false);
-                            setAtPickerOpen(false);
-                            setModelPickerOpen((v) => !v);
-                          }}
-                          className="inline-flex max-w-[146px] items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-medium transition"
+                          onClick={() => handleSendAction("queue")}
+                          aria-label="加入排队"
+                          title="加入排队 (Follow-up Queue)"
+                          className="flex h-[30px] w-[30px] items-center justify-center rounded-full transition-transform active:scale-95"
                           style={{
-                            backgroundColor: modelPickerOpen ? palette.accentBg : palette.well,
-                            color: modelPickerOpen ? palette.accent : palette.bodyMuted,
-                            border: `1px solid ${modelPickerOpen ? palette.accent : "transparent"}`,
+                            backgroundColor: palette.sendBg,
+                            color: palette.sendInk,
+                            boxShadow: spec.isFlat ? "none" : `0 4px 12px ${palette.sendShadow}`,
                           }}
                         >
-                          <Sparkles size={10} style={{ color: palette.accent }} />
-                          <span className="truncate">
-                            {currentModelName} · {selectedEffort}
-                          </span>
-                          {(pendingModelId || pendingEffortId) && (
-                            <span className="h-2.5 w-2.5 animate-spin rounded-full border border-current border-t-transparent" />
-                          )}
-                          {modelPickerOpen ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setAtPickerOpen((v) => !v)}
-                          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition"
-                          style={{
-                            backgroundColor: atPickerOpen ? palette.accentBg : palette.well,
-                            color: atPickerOpen ? palette.accent : palette.bodyMuted,
-                          }}
-                          aria-label="打开 @ 快捷文件列表"
-                        >
-                          @
-                        </button>
-
-                        <div className="flex-1" />
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setModelPickerOpen(false);
-                            setAttachDrawerOpen(false);
-                            setAtPickerOpen(false);
-                            setSlashDrawerOpen((v) => !v);
-                          }}
-                          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition"
-                          style={{
-                            backgroundColor: slashDrawerOpen ? palette.accent : palette.well,
-                            color: slashDrawerOpen ? palette.sendInk : palette.bodyMuted,
-                          }}
-                          aria-label="指令菜单"
-                        >
-                          {slashDrawerOpen ? <X size={13} /> : <AlignJustify size={13} />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={canSend ? handleSendMessage : collapseComposer}
-                          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition"
-                          style={{
-                            backgroundColor: canSend ? palette.sendBg : palette.well,
-                            color: canSend ? palette.sendInk : palette.bodyMuted,
-                            boxShadow: canSend ? `0 4px 12px ${palette.sendShadow}` : "none",
-                          }}
-                          aria-label={canSend ? "发送消息" : "收起输入框"}
-                        >
-                          {canSend ? <ArrowUp size={14} /> : <ChevronDown size={14} />}
+                          <Inbox size={13} />
                         </button>
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSendAction()}
+                        aria-label="发送消息"
+                        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition-transform active:scale-95"
+                        style={{
+                          backgroundColor: palette.sendBg,
+                          color: palette.sendInk,
+                          boxShadow: spec.isFlat ? "none" : `0 4px 12px ${palette.sendShadow}`,
+                        }}
+                      >
+                        <ArrowUp size={15} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Home Indicator */}
-          <div className="relative z-20 flex shrink-0 justify-center pb-1.5 pt-1">
-            <span className="h-1 w-28 rounded-full bg-current opacity-20" />
+            {/* Console 3-Tab Floating Pill + Detached Search Button */}
+            {isConsoleScreen && (
+              <div className="pointer-events-none absolute inset-x-3 bottom-2 z-20 flex items-center justify-between gap-2">
+                <div
+                  className="pointer-events-auto flex h-[44px] flex-1 items-center justify-around rounded-full px-1.5 backdrop-blur-xl"
+                  style={{
+                    backgroundColor: palette.navBg,
+                    border: `1px solid ${palette.line}`,
+                  }}
+                >
+                  {[
+                    { id: "sessions" as const, label: "会话", icon: <MessageSquare size={14} /> },
+                    { id: "projects" as const, label: "项目", icon: <FolderKanban size={14} /> },
+                    { id: "settings" as const, label: "设置", icon: <Settings size={14} /> },
+                  ].map((tab) => {
+                    const selected = activeConsoleTab === tab.id && screen !== "workstations";
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => navigateConsoleTab(tab.id)}
+                        className="flex h-[36px] flex-col items-center justify-center rounded-full px-4 transition-colors"
+                        style={{
+                          color: selected ? palette.accent : palette.muted,
+                          backgroundColor: selected ? palette.accentBg : "transparent",
+                        }}
+                      >
+                        {tab.icon}
+                        <span className="mt-0.5 text-[9.5px] font-semibold">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 4th Detached Circular Search Trigger */}
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label="搜索"
+                  className="pointer-events-auto flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full backdrop-blur-xl transition-transform active:scale-95"
+                  style={{
+                    backgroundColor: palette.navBg,
+                    border: `1px solid ${palette.line}`,
+                    color: palette.strong,
+                  }}
+                >
+                  <Search size={16} />
+                </button>
+              </div>
+            )}
+
+            {/* Frosted Console Search Overlay */}
+            {searchOpen && (
+              <ConsoleSearchOverlay
+                palette={palette}
+                projects={projects}
+                onSelectProject={(id) => {
+                  setSelectedProjectId(id);
+                  setSearchOpen(false);
+                  setScreen("projectDetail");
+                }}
+                onSelectSession={(id) => {
+                  setActiveSessionId(id);
+                  setSearchOpen(false);
+                  setScreen("chat");
+                }}
+                onDismiss={() => setSearchOpen(false)}
+              />
+            )}
           </div>
 
-          {/* Scoped Toaster mounted last inside [data-pocket-root] so notifications sit below Dynamic Island & above all app chrome */}
+          {/* Bottom iOS Home Indicator */}
+          <div className="relative z-20 flex h-[16px] shrink-0 items-center justify-center">
+            <span
+              className="h-[4px] w-[112px] rounded-full opacity-35"
+              style={{ backgroundColor: palette.strong }}
+            />
+          </div>
+
           <Toaster id={POCKET_TOASTER_ID} inline position="top-center" visibleToasts={2} />
         </div>
+      </div>
+
+      {/* Subtle caption under iPhone bezel */}
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px]" style={{ color: "var(--text-sub)" }}>
+        <span className="inline-flex items-center gap-1 font-medium" style={{ color: "var(--text-muted)" }}>
+          <Smartphone size={12} /> Codecho iOS · 实时交互模拟器
+        </span>
+        <span>·</span>
+        <span>当前主题：{spec.name}</span>
+        <span>·</span>
+        <span style={{ color: "var(--accent)" }}>
+          {isRunning && screen === "chat" ? "运行中：发送键自动切换为引导 / 排队" : "点击顶部场景或底栏 Tab 切换"}
+        </span>
       </div>
     </div>
   );

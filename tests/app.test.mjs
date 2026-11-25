@@ -57,7 +57,7 @@ describe("codaway-home Pocket theme & AffectUI CSS variables", () => {
   test("provides dark & light palettes and full AffectUI Clean variable maps", async () => {
     const { POCKET_THEMES, buildAffectCssVars } = await viteServer.ssrLoadModule("/src/theme/pocketTheme.ts");
 
-    for (const themeId of ["space", "terminal", "cyberpunk"]) {
+    for (const themeId of ["native_ios", "muji", "space", "terminal", "cyberpunk", "eva01"]) {
       const spec = POCKET_THEMES[themeId];
       assert.ok(spec, `Missing theme ${themeId}`);
       for (const scheme of ["dark", "light"]) {
@@ -86,13 +86,14 @@ describe("codaway-home Pocket theme & AffectUI CSS variables", () => {
     }
     assert.match(css, /\[data-pocket-root\]\s*\.ui-tsc\[data-inline\]/);
     assert.match(css, /z-index:\s*60/);
-    assert.match(css, /top:\s*46px/);
+    assert.match(css, /top:\s*92px/);
 
     const { App } = await viteServer.ssrLoadModule("/src/App.tsx");
     const lightSiteHtml = renderToString(React.createElement(App, { initialSiteTheme: "light" }));
     assert.match(lightSiteHtml, /data-site-theme="light"/);
     assert.match(lightSiteHtml, /data-pocket-root=""/);
-    assert.match(lightSiteHtml, /data-pocket-scheme="dark"/);
+    assert.match(lightSiteHtml, /data-pocket-theme="native_ios"/);
+    assert.match(lightSiteHtml, /data-pocket-scheme="light"/);
     assert.match(lightSiteHtml, /data-testid="site-theme-toggle"/);
     assert.match(lightSiteHtml, /data-testid="pocket-scheme-toggle"/);
 
@@ -153,7 +154,10 @@ describe("codaway-home SSR render smoke tests", () => {
     const homeHtml = renderToString(
       React.createElement(RouterProvider, null, React.createElement(HomePage)),
     );
+    assert.match(homeHtml, /Codecho/);
     assert.match(homeHtml, /Pocket/);
+    assert.match(homeHtml, /原生 iOS/);
+    assert.match(homeHtml, /无印/);
     assert.match(homeHtml, /Worker/);
     assert.match(homeHtml, /Antigravity/);
     assert.match(homeHtml, /Cursor/);
