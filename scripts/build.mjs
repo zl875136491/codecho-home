@@ -46,7 +46,7 @@ function ensureDependencies() {
   if (requiredPackages.every((pkg) => fs.existsSync(pkg))) {
     return;
   }
-  console.log("Installing codaway-home dependencies via npm ci...");
+  console.log("Installing codecho-home dependencies via npm ci...");
   execFileSync("npm", ["ci", "--no-audit", "--no-fund"], {
     cwd: rootDir,
     stdio: "inherit",
@@ -110,5 +110,5 @@ for (const page of ROUTE_PAGES) {
 }
 
 console.log(
-  `Built codaway-home dist/ pages (${ROUTE_PAGES.map((p) => p.file).join(", ")}) with assets: ${assetRefs.join(", ")}`,
+  `Built codecho-home dist/ pages (${ROUTE_PAGES.map((p) => p.file).join(", ")}) with assets: ${assetRefs.join(", ")}`,
 );

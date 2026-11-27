@@ -27,7 +27,7 @@ after(async () => {
   }
 });
 
-describe("codaway-home routing and metadata", () => {
+describe("codecho-home routing and metadata", () => {
   test("normalizes known and fallback routes", async () => {
     const { normalizeRoutePath, ROUTES } = await viteServer.ssrLoadModule("/src/router.tsx");
 
@@ -53,7 +53,7 @@ describe("codaway-home routing and metadata", () => {
   });
 });
 
-describe("codaway-home Pocket theme & AffectUI CSS variables", () => {
+describe("codecho-home Pocket theme & AffectUI CSS variables", () => {
   test("provides dark & light palettes and full AffectUI Clean variable maps", async () => {
     const { POCKET_THEMES, buildAffectCssVars } = await viteServer.ssrLoadModule("/src/theme/pocketTheme.ts");
 
@@ -103,7 +103,7 @@ describe("codaway-home Pocket theme & AffectUI CSS variables", () => {
   });
 });
 
-describe("codaway-home product data completeness", () => {
+describe("codecho-home product data completeness", () => {
   test("includes all 7 Codaway drivers (including Antigravity & Cursor) and core command/architecture/roadmap specs", async () => {
     const { DRIVERS, WORKER_COMMANDS, ARCHITECTURE_PILLARS, ROADMAP_SECTIONS } =
       await viteServer.ssrLoadModule("/src/data/codaway.ts");
@@ -131,7 +131,7 @@ describe("codaway-home product data completeness", () => {
   });
 });
 
-describe("codaway-home Auth Portal backend contract", () => {
+describe("codecho-home Auth Portal backend contract", () => {
   test("preserves Pipe auth endpoints and rate-limit handling", () => {
     const registerSrc = fs.readFileSync(path.join(rootDir, "src/pages/RegisterPage.tsx"), "utf8");
     assert.match(registerSrc, /["']\/v1\/auth\/send-code["']/);
@@ -142,7 +142,7 @@ describe("codaway-home Auth Portal backend contract", () => {
   });
 });
 
-describe("codaway-home SSR render smoke tests", () => {
+describe("codecho-home SSR render smoke tests", () => {
   test("renders HomePage, RegisterPage, RoadmapPage, TermsPage, and PrivacyPage cleanly", async () => {
     const { RouterProvider } = await viteServer.ssrLoadModule("/src/router.tsx");
     const { HomePage } = await viteServer.ssrLoadModule("/src/pages/HomePage.tsx");

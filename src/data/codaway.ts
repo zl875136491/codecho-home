@@ -351,7 +351,7 @@ export const ROADMAP_SECTIONS: RoadmapSection[] = [
       {
         scope: "CPS-v1.4 + Clients",
         name: "WebRTC 局域网直连加速 · Homebrew & TestFlight 公开分发",
-        detail: "同 Wi-Fi 下建立低延迟端到端数据通道用于高频 PTY 日志流传输；提供 brew install codaway-worker、TestFlight 公测以及团队级 Shift 多人协同审批工作流。",
+        detail: "同 Wi-Fi 下建立低延迟端到端数据通道用于高频 PTY 日志流传输；提供 brew install codecho-worker、TestFlight 公测以及团队级 Shift 多人协同审批工作流。",
       },
     ],
   },

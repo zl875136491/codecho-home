@@ -137,7 +137,7 @@ export const POCKET_SESSIONS: PocketSessionItem[] = [
     id: "sess-pipe-admin",
     title: "Pipe :9090 Admin Console & APNs 退避",
     projectId: "proj-pipe",
-    projectName: "codaway-pipe",
+    projectName: "codecho-pipe",
     driver: "CLAUDE_CODE",
     shiftChain: ["CODEX", "CLAUDE_CODE"],
     status: "idle",
@@ -150,7 +150,7 @@ export const POCKET_SESSIONS: PocketSessionItem[] = [
     id: "sess-quota-probe",
     title: "Cursor Keychain + Antigravity PTY 额度",
     projectId: "proj-worker",
-    projectName: "codaway-worker",
+    projectName: "codecho-worker",
     driver: "CURSOR",
     status: "idle",
     model: "cursor-agent · auto",
@@ -244,10 +244,10 @@ export const INITIAL_SHIFT_PROJECTS: ShiftProjectSim[] = [
     techStack: ["Go", "SwiftUI", "TypeScript", "MongoDB"],
     repos: [
       { name: "codecho (root)", branch: "main", dirty: 2, isPrimary: true },
-      { name: "source_code/codaway-worker", branch: "main", dirty: 0, isPrimary: false, excludeIsolated: true },
-      { name: "source_code/codaway-pipe", branch: "main", dirty: 0, isPrimary: false, excludeIsolated: true },
-      { name: "source_code/codaway-pocket", branch: "main", dirty: 1, isPrimary: false, excludeIsolated: true },
-      { name: "source_code/codaway-home", branch: "main", dirty: 3, isPrimary: false, excludeIsolated: true },
+      { name: "source_code/codecho-worker", branch: "main", dirty: 0, isPrimary: false, excludeIsolated: true },
+      { name: "source_code/codecho-pipe", branch: "main", dirty: 0, isPrimary: false, excludeIsolated: true },
+      { name: "source_code/codecho-pocket", branch: "main", dirty: 1, isPrimary: false, excludeIsolated: true },
+      { name: "source_code/codecho-home", branch: "main", dirty: 3, isPrimary: false, excludeIsolated: true },
     ],
     rules: [
       { id: "r1", title: "原生 iOS 默认无特效约束", content: "默认皮肤禁用纹理、投影发光与自定义花哨字体，严格遵守 Apple UI 语义。", enabled: true },
@@ -301,7 +301,7 @@ export const INITIAL_SHIFT_PROJECTS: ShiftProjectSim[] = [
       {
         id: "p1",
         name: "PocketCore Swift 测试全集",
-        command: "swift test --package-path source_code/codaway-pocket",
+        command: "swift test --package-path source_code/codecho-pocket",
         lastDuration: "6.4s",
         status: "passed",
         sampleOutput: "Test Suite 'PocketCoreTests' passed (148 tests, 0 failures) — ThemeCatalog + QueueSteer verified.",
@@ -312,12 +312,12 @@ export const INITIAL_SHIFT_PROJECTS: ShiftProjectSim[] = [
         command: "go test ./... (worker & pipe)",
         lastDuration: "4.1s",
         status: "passed",
-        sampleOutput: "ok github.com/zl875136491/codaway-pipe/internal/relay (CPS-v1.3 verified)",
+        sampleOutput: "ok github.com/zl875136491/codecho-pipe/internal/relay (CPS-v1.3 verified)",
       },
       {
         id: "p3",
         name: "官网构建与 DOM 自检",
-        command: "cd source_code/codaway-home && ./scripts/check",
+        command: "cd source_code/codecho-home && ./scripts/check",
         lastDuration: "3.2s",
         status: "ready",
         sampleOutput: "tsc --noEmit · 6 tests passed · dist/index.html & dist/roadmap.html verified.",
@@ -332,13 +332,13 @@ export const INITIAL_SHIFT_PROJECTS: ShiftProjectSim[] = [
   {
     id: "proj-pipe",
     shiftId: "shf_89a1c02b",
-    name: "codaway-pipe",
+    name: "codecho-pipe",
     summary: "CPS-v1.3 零知识盲中继 · Admin Console :9090 · APNs Worker",
     primaryBranch: "main",
     dirtyFiles: 0,
     runningCount: 0,
     techStack: ["Go", "MongoDB 7", "APNs", "R2"],
-    repos: [{ name: "source_code/codaway-pipe", branch: "main", dirty: 0, isPrimary: true }],
+    repos: [{ name: "source_code/codecho-pipe", branch: "main", dirty: 0, isPrimary: true }],
     rules: [
       { id: "pr1", title: "Admin :9090 端口物理隔离", content: "禁止将 /metrics 与 /api/admin/* 挂载到公开 :8787 路由器。", enabled: true },
     ],
@@ -996,7 +996,7 @@ export function SessionListScreen({
   onNewSession: () => void;
 }) {
   const [projectFilter, setProjectFilter] = useState<string>("all");
-  const projectTabs = ["all", "codecho", "codaway-pipe", "codaway-worker"];
+  const projectTabs = ["all", "codecho", "codecho-pipe", "codecho-worker"];
 
   const filtered = POCKET_SESSIONS.filter((s) =>
     projectFilter === "all" ? true : s.projectName === projectFilter,

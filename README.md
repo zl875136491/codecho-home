@@ -1,4 +1,4 @@
-# codaway-home
+# codecho-home
 
 Codaway / Codecho 官网宣传、实机交互模拟器、用户注册/重置密码与演进路线图展示独立前端应用（Homepage of Codaway & Codecho）。
 
@@ -17,7 +17,7 @@ Codaway / Codecho 官网宣传、实机交互模拟器、用户注册/重置密�
 - **构建与检查**：
 
 ```bash
-cd source_code/codaway-home
+cd source_code/codecho-home
 ./scripts/check
 ```
 
