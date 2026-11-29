@@ -121,6 +121,12 @@ function buildIntegrationItems(scheme: "dark" | "light"): IntegrationItem[] {
       mono: false,
     },
     {
+      name: "Grok Build",
+      title: "grok agent stdio",
+      icon: <DriverIcon driver="GROK_BUILD" size={32} scheme={scheme} />,
+      mono: false,
+    },
+    {
       name: "OpenCode",
       title: "ACP JSON-RPC",
       icon: <DriverIcon driver="OPENCODE" size={32} scheme={scheme} />,

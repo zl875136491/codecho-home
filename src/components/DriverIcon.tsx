@@ -4,6 +4,8 @@ import antigravityUrl from "../assets/brand-icons/antigravity.png";
 import codewhaleDarkUrl from "../assets/brand-icons/codewhale_dark.png";
 import codewhaleLightUrl from "../assets/brand-icons/codewhale_light.png";
 import cursor25dUrl from "../assets/brand-icons/cursor_25d.png";
+import grokDarkUrl from "../assets/brand-icons/grok_dark.png";
+import grokLightUrl from "../assets/brand-icons/grok_light.png";
 
 interface DriverIconProps {
   driver: DriverKey;
@@ -85,6 +87,18 @@ export function DriverIcon({ driver, size = 14, scheme = "dark", className }: Dr
       return (
         <img
           src={cursor25dUrl}
+          alt=""
+          width={size}
+          height={size}
+          style={{ width: size, height: size }}
+          className={["inline-block shrink-0 object-contain", className].filter(Boolean).join(" ")}
+          aria-hidden="true"
+        />
+      );
+    case "GROK_BUILD":
+      return (
+        <img
+          src={scheme === "light" ? grokLightUrl : grokDarkUrl}
           alt=""
           width={size}
           height={size}

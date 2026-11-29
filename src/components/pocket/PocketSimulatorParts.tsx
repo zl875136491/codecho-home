@@ -170,7 +170,7 @@ export const POCKET_WORKSTATIONS = [
     status: "online" as const,
     latency: "21 ms",
     activeSessions: 2,
-    drivers: ["CODEX", "CLAUDE_CODE", "ANTIGRAVITY", "CURSOR", "SHELL"] as DriverKey[],
+    drivers: ["CODEX", "CLAUDE_CODE", "ANTIGRAVITY", "CURSOR", "GROK_BUILD", "SHELL"] as DriverKey[],
     dotMatrix: [
       [1, 2, 1, 3, 2, 1, 2, 3],
       [0, 1, 3, 2, 3, 2, 1, 2],

@@ -266,7 +266,7 @@ export function PocketSimulator() {
   };
 
   const handleHotShiftDriver = () => {
-    const cycle: DriverKey[] = ["CODEX", "ANTIGRAVITY", "CLAUDE_CODE", "CURSOR"];
+    const cycle: DriverKey[] = ["CODEX", "ANTIGRAVITY", "CLAUDE_CODE", "CURSOR", "GROK_BUILD"];
     const nextDriver = cycle[(cycle.indexOf(currentDriver) + 1) % cycle.length];
     const nextSpec = DRIVERS.find((d) => d.id === nextDriver);
     setCurrentDriver(nextDriver);

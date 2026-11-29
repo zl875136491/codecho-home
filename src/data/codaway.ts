@@ -5,6 +5,7 @@ export type DriverKey =
   | "DEEPSEEK_TUI"
   | "ANTIGRAVITY"
   | "CURSOR"
+  | "GROK_BUILD"
   | "SHELL";
 
 export interface DriverSpec {
@@ -118,6 +119,22 @@ export const DRIVERS: DriverSpec[] = [
     sampleCommand: "cursor-agent acp --workspace ~/codecho",
   },
   {
+    id: "GROK_BUILD",
+    displayName: "Grok Build",
+    shortTitle: "Grok Build",
+    protocol: "ACP Native (`grok agent stdio`)",
+    badgeColor: "#f8fafc",
+    availability: "shipped",
+    statusLabel: "已上线 · ACP 全双工",
+    thinkingLevels: ["low", "medium", "high", "xhigh"],
+    highlights: [
+      "通过 `grok agent stdio` 原生 ACP 接入 Grok 4.7 / 4.7 Fast，实时切换 reasoning_effort",
+      "支持 default / acceptEdits / auto / plan / bypassPermissions 权限模式与远程确认",
+      "自动装配 `~/.grok/config.toml` Shift MCP 并支持 session/resume 与 4 MiB 断线续传",
+    ],
+    sampleCommand: "grok --permission-mode auto agent stdio",
+  },
+  {
     id: "SHELL",
     displayName: "Interactive Shell / zsh",
     shortTitle: "Shell",
@@ -147,13 +164,13 @@ export const WORKER_COMMANDS: WorkerCommandCard[] = [
   {
     id: "doctor",
     cmd: "codaway doctor",
-    title: "环境自检 · Shift MCP 热挂载与 7 驱动探测",
+    title: "环境自检 · Shift MCP 热挂载与 8 驱动探测",
     desc: "一键验证 wss://pipe.codecho.com.cn 连通性、X25519/Ed25519 私钥权限、enabled_drivers 热配置、Daemon UDS 13 工具 MCP 挂载及多仓库拓扑。",
     outputLines: [
       "Codaway Worker v1.3.0 (Shift schemaVersion=13)",
       "[ok] relay=wss://pipe.codecho.com.cn/v1/ws (CPS-v1.3 E2EE)",
       "[ok] daemon shift-mcp uds=~/.codaway/shift-mcp.sock tools=13",
-      "[ok] enabled_drivers: codex, claude_code, antigravity, cursor, opencode, codewhale, shell",
+      "[ok] enabled_drivers: codex, claude_code, antigravity, cursor, grok_build, opencode, codewhale, shell",
       "[ok] shift project bound: codecho (shf_3ef3301f9984493a55fdb2a0, 7 repos, 14 decisions)",
     ],
   },

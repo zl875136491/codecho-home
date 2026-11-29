@@ -104,13 +104,13 @@ describe("codecho-home Pocket theme & AffectUI CSS variables", () => {
 });
 
 describe("codecho-home product data completeness", () => {
-  test("includes all 7 Codaway drivers (including Antigravity & Cursor) and core command/architecture/roadmap specs", async () => {
+  test("includes all 8 Codaway drivers (including Antigravity, Cursor & Grok Build) and core command/architecture/roadmap specs", async () => {
     const { DRIVERS, WORKER_COMMANDS, ARCHITECTURE_PILLARS, ROADMAP_SECTIONS } =
       await viteServer.ssrLoadModule("/src/data/codaway.ts");
 
     assert.deepEqual(
       DRIVERS.map((d) => d.id),
-      ["CODEX", "CLAUDE_CODE", "OPENCODE", "DEEPSEEK_TUI", "ANTIGRAVITY", "CURSOR", "SHELL"],
+      ["CODEX", "CLAUDE_CODE", "OPENCODE", "DEEPSEEK_TUI", "ANTIGRAVITY", "CURSOR", "GROK_BUILD", "SHELL"],
     );
     for (const driver of DRIVERS) {
       assert.ok(driver.displayName.length > 0);
